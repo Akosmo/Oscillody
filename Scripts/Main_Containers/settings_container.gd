@@ -20,6 +20,7 @@ extends PanelContainer
 @onready var _input_device_container: PropertyContainer = %InputDeviceContainer
 @onready var _output_device_container: PropertyContainer = %OutputDeviceContainer
 @onready var _export_resolution_container: PropertyContainer = %ExportResolutionContainer
+@onready var _export_sample_rate_container: PropertyContainer = %ExportSampleRateContainer
 @onready var _ffmpeg_path_container: PropertyContainer = %FFmpegPathContainer
 @onready var _delete_temporary_files_container: PropertyContainer = %DeleteTemporaryFilesContainer
 @onready var _sync_element_shake_container: PropertyContainer = %SyncElementShakeContainer
@@ -47,6 +48,13 @@ func _ready() -> void:
 		_export_resolution_container.option_button.add_item(resolution)
 	_export_resolution_container.set_property_value_with_node(SettingsManager.get_export_resolution())
 	_export_resolution_container.property_value_changed.connect(_on_property_value_changed)
+	
+	_export_sample_rate_container.set_control_node(PropertyContainer.ControlNode.OPTION_BUTTON)
+	_export_sample_rate_container.set_property_key(SettingsManager.SN_EXPORT_SAMPLE_RATE)
+	for resolution: StringName in SettingsManager.EXPORT_SAMPLE_RATES:
+		_export_sample_rate_container.option_button.add_item(resolution)
+	_export_sample_rate_container.set_property_value_with_node(SettingsManager.get_export_sample_rate())
+	_export_sample_rate_container.property_value_changed.connect(_on_property_value_changed)
 	
 	_ffmpeg_path_container.set_control_node(PropertyContainer.ControlNode.BUTTON)
 	_ffmpeg_path_container.set_property_key(SettingsManager.SN_FFMPEG_PATH)
@@ -100,6 +108,13 @@ func _on_property_value_changed(p_property_key: StringName, p_property_value: Va
 					new_value = resolution
 			if SettingsManager.set_export_resolution(new_value):
 				CustomLogger.log_error("Could not set export resolution.")
+		SettingsManager.SN_EXPORT_SAMPLE_RATE:
+			var new_value: String = ""
+			for sample_rate: String in SettingsManager.EXPORT_SAMPLE_RATES:
+				if sample_rate.containsn(str(p_property_value)):
+					new_value = sample_rate
+			if SettingsManager.set_export_sample_rate(new_value):
+				CustomLogger.log_error("Could not set export sample_rate.")
 		SettingsManager.SN_FFMPEG_PATH:
 			if SettingsManager.set_ffmpeg_path(str(p_property_value)):
 				CustomLogger.log_error(

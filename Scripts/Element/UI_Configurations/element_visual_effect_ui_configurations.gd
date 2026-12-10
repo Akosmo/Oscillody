@@ -292,7 +292,7 @@ func get_configurations() -> Dictionary[StringName, Dictionary]:
 		},
 		ElementVisualEffect.SN_SCANLINES_SCALE: {
 			CONTROL_NODE: ControlNode.NUMERICAL,
-			DEFAULT_VALUE: 0.2,
+			DEFAULT_VALUE: 0.6,
 			VISIBLE: _scanlines_visibility,
 			MINIMUM: 0.0,
 			MAXIMUM: 1.0,
@@ -458,7 +458,7 @@ func get_configurations() -> Dictionary[StringName, Dictionary]:
 			DEFAULT_VALUE: -25.0,
 			VISIBLE: _reaction_visibility,
 			MINIMUM: -100.0,
-			MAXIMUM: -10.0,
+			MAXIMUM: -5.0,
 			STEP: 5.0,
 			ROUNDED: true
 		},

@@ -101,7 +101,7 @@ func save_preset(p_preset_name: String, p_export_preset: bool = false) -> Error:
 		)
 	)
 	
-	if ElementManager.get_element_count() < 1:
+	if ElementManager.get_element_count() <= 0:
 		CustomLogger.log_error("Can't save an empty preset.")
 		return Error.FAILED
 	
@@ -211,6 +211,7 @@ func get_preset_list() -> PackedStringArray:
 	var temp_arr: Array = Array(DirAccess.get_files_at(_presets_directory))
 	# Better sorting. Array element `a` is compared to `b` and put ahead if >= 0.
 	# The normal sort goes "1, 10, 11, 12...19, 2, 20, 21...".
+	# TODO: Consider changing the comparison method, since this one doesn't follow the same as File Explorer.
 	temp_arr.sort_custom(func(a: String, b: String) -> bool: return a.naturalnocasecmp_to(b) < 0)
 	for file: String in temp_arr:
 		if file.get_extension() == "json":
@@ -304,13 +305,13 @@ func load_audio_files() -> Error:
 		)
 		return Error.ERR_PARSE_ERROR
 	
+	# TODO: Try PackedStringArray. First make sure video exporting is working properly.
 	var raw_data: Array = json_resource.get_data()
 	if raw_data.is_empty():
 		CustomLogger.log_error("Audio JSON data is empty.")
 		return Error.FAILED
 	
 	var load_data: PackedStringArray = _fix_audio_json_data(raw_data)
-	#var load_data: PackedStringArray = raw_data
 	
 	for path: String in load_data:
 		if AudioManager.import_audio_files(path):

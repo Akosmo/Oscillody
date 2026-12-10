@@ -88,13 +88,15 @@ func get_log_text() -> String:
 	return _log_text
 
 func _log_system_info() -> void:
-	var info: PackedStringArray = ["System Info"]
+	var info: PackedStringArray = ["System Info:"]
 	info.append("OS: " + OS.get_name() + " " + OS.get_version_alias())
 	info.append("Monitor count: " + str(DisplayServer.get_screen_count()))
 	info.append("Main monitor resolution: " + str(DisplayServer.screen_get_size()))
 	info.append("Main monitor refresh rate: " + str(DisplayServer.screen_get_refresh_rate()))
 	info.append("Current rendering driver: " + RenderingServer.get_current_rendering_driver_name())
-	info.append("Current rendering method: " + RenderingServer.get_current_rendering_method())
+	info.append(
+		"Current rendering method: " + RenderingServer.get_current_rendering_method() + " (default: forward_plus)"
+	)
 	info.append(
 		"Graphics: {device_name} (Driver: {driver_name}, Version: {version})".format(
 			{

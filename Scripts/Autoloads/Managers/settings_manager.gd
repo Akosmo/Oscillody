@@ -20,8 +20,7 @@ extends Node
 ##
 ## This class handles settings such as audio devices and export resolution.
 
-## Emitted when a property container for a setting property is ready to be properly set up.
-signal setup_requested
+signal ffmpeg_status_changed
 ## Emitted when requesting all [ElementShakable] instances
 ## to call [method NoiseUtilities.reset_noise_scroll].
 signal sync_element_shake_requested
@@ -31,6 +30,7 @@ signal debug_visibility_changed
 const SN_INPUT_DEVICE: StringName = &"(Settings)_Input_Device"
 const SN_OUTPUT_DEVICE: StringName = &"(Settings)_Output_Device"
 const SN_EXPORT_RESOLUTION: StringName = &"(Settings)_Export_Resolution"
+const SN_EXPORT_SAMPLE_RATE: StringName = &"(Settings)_Export_Sample_Rate"
 const SN_FFMPEG_PATH: StringName = &"(Settings)_FFmpeg_Path"
 const SN_DELETE_TEMPORARY_FILES: StringName = &"(Settings)_Delete_Temporary_Files"
 const SN_SYNC_ELEMENT_SHAKE: StringName = &"(Settings)_Sync_Element_Shake"
@@ -44,9 +44,15 @@ const EXPORT_RESOLUTIONS: PackedStringArray = [
 	"1440p"
 ]
 
+const EXPORT_SAMPLE_RATES: PackedStringArray = [
+	"44.1kHz",
+	"48kHz"
+]
+
 var _input_device: String
 var _output_device: String
 var _export_resolution: String
+var _export_sample_rate: String
 var _ffmpeg_path: String
 var _delete_temporary_files: bool
 var _debug_panel: bool
@@ -56,6 +62,7 @@ func _init() -> void:
 	_input_device = AudioServer.get_input_device()
 	_output_device = AudioServer.get_output_device()
 	_export_resolution = EXPORT_RESOLUTIONS[1]
+	_export_sample_rate = EXPORT_SAMPLE_RATES[1]
 	_ffmpeg_path = ""
 	_delete_temporary_files = true
 	_debug_panel = false
@@ -122,6 +129,25 @@ func set_export_resolution(p_resolution: String) -> Error:
 func get_export_resolution() -> String:
 	return _export_resolution
 
+## Sets the export sample rate to the given [param p_sample_rate].
+func set_export_sample_rate(p_sample_rate: String) -> Error:
+	if p_sample_rate not in EXPORT_SAMPLE_RATES:
+		return Error.FAILED
+	
+	_export_sample_rate = p_sample_rate
+	
+	match p_sample_rate:
+		"44.1kHz":
+			ProjectSettings.set_setting("editor/movie_writer/mix_rate", 44100)
+		"48kHz":
+			ProjectSettings.set_setting("editor/movie_writer/mix_rate", 48000)
+	
+	return Error.OK
+
+## Returns the currently set export sample_rate.
+func get_export_sample_rate() -> String:
+	return _export_sample_rate
+
 func set_ffmpeg_path(p_path: String) -> Error:
 	if not p_path.is_empty():
 		if p_path.get_file() != "ffmpeg.exe":
@@ -130,6 +156,8 @@ func set_ffmpeg_path(p_path: String) -> Error:
 			return Error.ERR_FILE_NOT_FOUND
 	
 	_ffmpeg_path = p_path
+	
+	ffmpeg_status_changed.emit()
 	
 	return Error.OK
 
@@ -161,15 +189,12 @@ func set_update_last_checked_at(p_time: int) -> void:
 func get_update_last_checked_at() -> int:
 	return _update_last_checked_at
 
-## Emits [signal setup_requested].
-func notify_setup_request() -> void:
-	setup_requested.emit()
-
 func get_properties() -> Dictionary[StringName, Variant]:
 	var _property_dictionary: Dictionary[StringName, Variant] = {
 		SN_INPUT_DEVICE: _input_device,
 		SN_OUTPUT_DEVICE: _output_device,
 		SN_EXPORT_RESOLUTION: _export_resolution,
+		SN_EXPORT_SAMPLE_RATE: _export_sample_rate,
 		SN_FFMPEG_PATH: _ffmpeg_path,
 		SN_DELETE_TEMPORARY_FILES: _delete_temporary_files,
 		SN_UPDATE_LAST_CHECKED_AT: _update_last_checked_at
@@ -182,6 +207,7 @@ func get_setters() -> Dictionary[StringName, StringName]:
 		SN_INPUT_DEVICE: set_input_device.get_method(),
 		SN_OUTPUT_DEVICE: set_output_device.get_method(),
 		SN_EXPORT_RESOLUTION: set_export_resolution.get_method(),
+		SN_EXPORT_SAMPLE_RATE: set_export_sample_rate.get_method(),
 		SN_FFMPEG_PATH: set_ffmpeg_path.get_method(),
 		SN_DELETE_TEMPORARY_FILES: set_delete_temporary_files.get_method(),
 		SN_UPDATE_LAST_CHECKED_AT: set_update_last_checked_at.get_method()
@@ -194,6 +220,7 @@ func get_getters() -> Dictionary[StringName, StringName]:
 		SN_INPUT_DEVICE: get_input_device.get_method(),
 		SN_OUTPUT_DEVICE: get_output_device.get_method(),
 		SN_EXPORT_RESOLUTION: get_export_resolution.get_method(),
+		SN_EXPORT_SAMPLE_RATE: get_export_sample_rate.get_method(),
 		SN_FFMPEG_PATH: get_ffmpeg_path.get_method(),
 		SN_DELETE_TEMPORARY_FILES: get_delete_temporary_files.get_method(),
 		SN_UPDATE_LAST_CHECKED_AT: get_update_last_checked_at.get_method()

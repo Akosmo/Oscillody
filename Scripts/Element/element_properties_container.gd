@@ -37,76 +37,82 @@ func _ready() -> void:
 	var element_ui_configs: Dictionary[StringName, Dictionary] = _ui_configurations.get_configurations()
 	
 	for property_key: StringName in element_ui_configs.keys():
-		var property_configs: Dictionary = element_ui_configs.get(property_key)
-		if not property_configs.has(ElementUIConfigurations.CONTROL_NODE):
-			CustomLogger.log_warning(
-				"{property_key} does not have the Control Node key.".format({"property_key": property_key})
-			)
-			continue
-		
-		var property_container_node: PropertyContainer = _PROPERTY_CONTAINER.instantiate()
-		add_child(property_container_node)
-		
-		property_container_node.set_property_key(property_key)
-		
-		if property_configs.has(ElementUIConfigurations.VISIBLE):
-			property_container_node.set_visible(property_configs.get(ElementUIConfigurations.VISIBLE) as bool)
-		
-		match property_configs.get(ElementUIConfigurations.CONTROL_NODE):
-			ElementUIConfigurations.ControlNode.BUTTON:
-				property_container_node.set_control_node(PropertyContainer.ControlNode.BUTTON)
-				property_container_node.use_file_dialog()
-				property_container_node.button.set_text("Select Path")
-				if property_key == ElementImage.SN_IMAGE_PATH:
-					property_container_node.file_dialog.set_filters(
-						PackedStringArray(["*.png, *.jpg, *.jpeg ; Supported Formats"])
-					)
-			ElementUIConfigurations.ControlNode.CHECK_BUTTON:
-				property_container_node.set_control_node(PropertyContainer.ControlNode.CHECK_BUTTON)
-			ElementUIConfigurations.ControlNode.COLOR_PICKER_BUTTON:
-				property_container_node.set_control_node(
-					property_container_node.ControlNode.COLOR_PICKER_BUTTON
-				)
-			ElementUIConfigurations.ControlNode.LINE_EDIT:
-				property_container_node.set_control_node(PropertyContainer.ControlNode.LINE_EDIT)
-			ElementUIConfigurations.ControlNode.NUMERICAL:
-				property_container_node.set_control_node(PropertyContainer.ControlNode.NUMERICAL)
-				var _min: float = property_configs.get(ElementUIConfigurations.MINIMUM)
-				var _max: float = property_configs.get(ElementUIConfigurations.MAXIMUM)
-				var _step: float = property_configs.get(ElementUIConfigurations.STEP)
-				var _rounded: bool = property_configs.get(ElementUIConfigurations.ROUNDED)
-				property_container_node.spin_box.set_min(_min)
-				property_container_node.spin_box.set_max(_max)
-				property_container_node.spin_box.set_step(_step)
-				property_container_node.spin_box.set_use_rounded_values(_rounded)
-			ElementUIConfigurations.ControlNode.OPTION_BUTTON:
-				property_container_node.set_control_node(PropertyContainer.ControlNode.OPTION_BUTTON)
-				for item: StringName in property_configs.get(ElementUIConfigurations.OPTIONS):
-					if property_key == ElementWithAudio.SN_AUDIO_SOURCE:
-						property_container_node.option_button.add_item(item)
-					else:
-						property_container_node.option_button.add_item(item.get_slice(")_", 1).replace("_", " "))
-			ElementUIConfigurations.ControlNode.TEXT_EDIT:
-				property_container_node.set_control_node(PropertyContainer.ControlNode.TEXT_EDIT)
-		
-		property_container_node.property_value_changed.connect(_on_property_value_changed)
-		
-		if element == null:
-			continue
-		
-		var element_properties: Dictionary[StringName, Variant] = element.get_properties()
-		var property_value: Variant = element_properties.get(property_key)
-		property_container_node.set_property_value_with_node(property_value)
-		
-		var reset_value: Variant
-		if property_configs.has(ElementUIConfigurations.DEFAULT_VALUE):
-			reset_value = property_configs.get(ElementUIConfigurations.DEFAULT_VALUE)
-			property_container_node.set_reset_value(reset_value)
+		_build_property_container(property_key, element_ui_configs)
 	
 	set_name(element.get_element_name() + "_" + str(element.get_element_unique_id()))
 
 func get_element() -> Element:
 	return element
+
+func _build_property_container(
+	p_property_key: StringName,
+	p_ui_configurations: Dictionary[StringName, Dictionary]
+) -> void:
+	var property_configs: Dictionary = p_ui_configurations.get(p_property_key)
+	if not property_configs.has(ElementUIConfigurations.CONTROL_NODE):
+		CustomLogger.log_warning(
+			"{property_key} does not have the Control Node key.".format({"property_key": p_property_key})
+		)
+		return
+	
+	var property_container_node: PropertyContainer = _PROPERTY_CONTAINER.instantiate()
+	add_child(property_container_node)
+	
+	property_container_node.set_property_key(p_property_key)
+	
+	if property_configs.has(ElementUIConfigurations.VISIBLE):
+		property_container_node.set_visible(property_configs.get(ElementUIConfigurations.VISIBLE) as bool)
+	
+	match property_configs.get(ElementUIConfigurations.CONTROL_NODE):
+		ElementUIConfigurations.ControlNode.BUTTON:
+			property_container_node.set_control_node(PropertyContainer.ControlNode.BUTTON)
+			property_container_node.use_file_dialog()
+			property_container_node.button.set_text("Select Path")
+			if p_property_key == ElementImage.SN_IMAGE_PATH:
+				property_container_node.file_dialog.set_filters(
+					PackedStringArray(["*.png, *.jpg, *.jpeg ; Supported Formats"])
+				)
+		ElementUIConfigurations.ControlNode.CHECK_BUTTON:
+			property_container_node.set_control_node(PropertyContainer.ControlNode.CHECK_BUTTON)
+		ElementUIConfigurations.ControlNode.COLOR_PICKER_BUTTON:
+			property_container_node.set_control_node(
+				property_container_node.ControlNode.COLOR_PICKER_BUTTON
+			)
+		ElementUIConfigurations.ControlNode.LINE_EDIT:
+			property_container_node.set_control_node(PropertyContainer.ControlNode.LINE_EDIT)
+		ElementUIConfigurations.ControlNode.NUMERICAL:
+			property_container_node.set_control_node(PropertyContainer.ControlNode.NUMERICAL)
+			var _min: float = property_configs.get(ElementUIConfigurations.MINIMUM)
+			var _max: float = property_configs.get(ElementUIConfigurations.MAXIMUM)
+			var _step: float = property_configs.get(ElementUIConfigurations.STEP)
+			var _rounded: bool = property_configs.get(ElementUIConfigurations.ROUNDED)
+			property_container_node.spin_box.set_min(_min)
+			property_container_node.spin_box.set_max(_max)
+			property_container_node.spin_box.set_step(_step)
+			property_container_node.spin_box.set_use_rounded_values(_rounded)
+		ElementUIConfigurations.ControlNode.OPTION_BUTTON:
+			property_container_node.set_control_node(PropertyContainer.ControlNode.OPTION_BUTTON)
+			for item: StringName in property_configs.get(ElementUIConfigurations.OPTIONS):
+				if p_property_key == ElementWithAudio.SN_AUDIO_SOURCE:
+					property_container_node.option_button.add_item(item)
+				else:
+					property_container_node.option_button.add_item(item.get_slice(")_", 1).replace("_", " "))
+		ElementUIConfigurations.ControlNode.TEXT_EDIT:
+			property_container_node.set_control_node(PropertyContainer.ControlNode.TEXT_EDIT)
+	
+	property_container_node.property_value_changed.connect(_on_property_value_changed)
+	
+	if element == null:
+		return
+	
+	var element_properties: Dictionary[StringName, Variant] = element.get_properties()
+	var property_value: Variant = element_properties.get(p_property_key)
+	property_container_node.set_property_value_with_node(property_value)
+	
+	var reset_value: Variant
+	if property_configs.has(ElementUIConfigurations.DEFAULT_VALUE):
+		reset_value = property_configs.get(ElementUIConfigurations.DEFAULT_VALUE)
+		property_container_node.set_reset_value(reset_value)
 
 func _on_number_of_layers_changed(_p_element: Element) -> void:
 	if is_queued_for_deletion():

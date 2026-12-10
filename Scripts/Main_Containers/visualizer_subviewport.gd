@@ -138,6 +138,8 @@ func _update_buses() -> void:
 		AudioServer.set_bus_mute(bus_idx, true)
 		AudioServer.add_bus_effect(bus_idx, AudioEffectSpectrumAnalyzer.new())
 		bus_idx += 1
+	
+	AudioManager.notify_bus_changes()
 
 func _update_players() -> void:
 	for player: AudioStreamPlayer in _players.values():

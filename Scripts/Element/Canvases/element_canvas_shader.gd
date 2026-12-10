@@ -88,9 +88,10 @@ func _ready() -> void:
 	
 	_connect_signals()
 
-func _process(_p_delta: float) -> void:
+func _process(p_delta: float) -> void:
 	_shader_utilities.increment_shader_time(
 		_shader_utilities.get_increment_constant() * \
+		p_delta * \
 		element.get_shader_speed() + \
 		_get_reaction_magnitude(element.get_shader_speed_reaction() * 0.05) - 1.0
 	)
@@ -210,6 +211,7 @@ func _connect_signals() -> void:
 	element.property_changed.connect(_on_element_property_changed)
 	
 	AudioManager.stream_list_updated.connect(_on_stream_list_updated)
+	AudioManager.buses_changed.connect(_on_stream_list_updated)
 	SettingsManager.sync_element_shake_requested.connect(_on_sync_element_shake)
 	SettingsManager.sync_shader_time_requested.connect(_on_sync_shader_time)
 	WindowUtilities.get_subviewport().size_changed.connect(_on_subviewport_size_changed)
@@ -425,14 +427,20 @@ func _on_element_property_changed(p_property: StringName) -> void:
 			_blur_color_rect.set_visible(element.get_shader_blur() > 0.0)
 			_blur_shader_material.set_shader_parameter("blur_amount", element.get_shader_blur() * 5.0)
 		ElementShader.SN_SHADER_BRIGHTNESS:
+			if (
+				element.get_shader_type() != ElementShader.ShaderType.DOMAIN_WARPING and
+				element.get_shader_type() != ElementShader.ShaderType.TIDES
+			):
+				_brightness_color_rect.hide()
+				return
 			if element.get_shader_brightness() > 0.0:
-				_brightness_color_rect.set_visible(true)
+				_brightness_color_rect.show()
 				_brightness_color_rect.set_color(Color(1.0, 1.0, 1.0, element.get_shader_brightness()))
 			elif element.get_shader_brightness() < 0.0:
-				_brightness_color_rect.set_visible(true)
+				_brightness_color_rect.show()
 				_brightness_color_rect.set_color(Color(0.0, 0.0, 0.0, absf(element.get_shader_brightness())))
 			else:
-				_brightness_color_rect.set_visible(false)
+				_brightness_color_rect.hide()
 		ElementShader.SN_SHAKE_AMPLITUDE:
 			_color_rect.set_scale(Vector2.ONE * element.get_shader_scale() + _get_scale_for_amplitude())
 		ElementShader.SN_SHAKE_AMPLITUDE_COMPENSATION:

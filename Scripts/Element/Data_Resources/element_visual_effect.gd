@@ -184,7 +184,7 @@ var _lens_distortion_chromatic_aberration_amount: float = 0.0
 
 var _scanlines_opacity: float = 0.0
 var _scanlines_interlaced_scan: bool = false
-var _scanlines_scale: float = 0.2
+var _scanlines_scale: float = 0.6
 var _scanlines_speed: float = 0.2
 
 var _spin_zoom_blur_amount: float = 0.0

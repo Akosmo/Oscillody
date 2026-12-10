@@ -79,7 +79,7 @@ split_offset = 550
 
 [node name="TabContainer" type="TabContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer" unique_id=61823410]
 layout_mode = 2
-current_tab = 0
+current_tab = 2
 tab_0/title = "Files"
 tab_1/title = "Visualizer"
 tab_2/title = "Settings"
@@ -87,6 +87,7 @@ tab_3/title = "Help"
 
 [node name="FilesContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer" unique_id=1985883545 instance=ExtResource("1_t468s")]
 unique_name_in_owner = true
+visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_y02qo")
 script = ExtResource("2_0at2v")
@@ -250,7 +251,6 @@ visible = false
 
 [node name="SettingsContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer" unique_id=1768564502 instance=ExtResource("1_t468s")]
 unique_name_in_owner = true
-visible = false
 layout_mode = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_y02qo")
 script = ExtResource("6_2xnxb")
@@ -281,35 +281,42 @@ layout_mode = 2
 [node name="PropertyLabel" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/ExportResolutionContainer/MarginContainer/HBoxContainer" parent_id_path=PackedInt32Array(287350813, 1985752979) index="0" unique_id=1523211957]
 text = "Export Resolution"
 
-[node name="FFmpegPathContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="3" unique_id=329319695 instance=ExtResource("2_jtfbr")]
+[node name="ExportSampleRateContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="3" unique_id=2454156 instance=ExtResource("2_jtfbr")]
+unique_name_in_owner = true
+layout_mode = 2
+
+[node name="PropertyLabel" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/ExportSampleRateContainer/MarginContainer/HBoxContainer" parent_id_path=PackedInt32Array(2454156, 1985752979) index="0" unique_id=1523211957]
+text = "Export Sample Rate"
+
+[node name="FFmpegPathContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="4" unique_id=329319695 instance=ExtResource("2_jtfbr")]
 unique_name_in_owner = true
 layout_mode = 2
 
 [node name="PropertyLabel" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/FFmpegPathContainer/MarginContainer/HBoxContainer" parent_id_path=PackedInt32Array(329319695, 1985752979) index="0" unique_id=1523211957]
 text = "FFmpeg Path"
 
-[node name="DeleteTemporaryFilesContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="4" unique_id=391630967 instance=ExtResource("2_jtfbr")]
+[node name="DeleteTemporaryFilesContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="5" unique_id=391630967 instance=ExtResource("2_jtfbr")]
 unique_name_in_owner = true
 layout_mode = 2
 
 [node name="PropertyLabel" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/DeleteTemporaryFilesContainer/MarginContainer/HBoxContainer" parent_id_path=PackedInt32Array(391630967, 1985752979) index="0" unique_id=1523211957]
 text = "Delete Temporary Files"
 
-[node name="SyncElementShakeContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="5" unique_id=1408356062 instance=ExtResource("2_jtfbr")]
+[node name="SyncElementShakeContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="6" unique_id=1408356062 instance=ExtResource("2_jtfbr")]
 unique_name_in_owner = true
 layout_mode = 2
 
 [node name="PropertyLabel" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/SyncElementShakeContainer/MarginContainer/HBoxContainer" parent_id_path=PackedInt32Array(1408356062, 1985752979) index="0" unique_id=1523211957]
 text = "Sync Element Shake"
 
-[node name="SyncShaderTimeContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="6" unique_id=1177281189 instance=ExtResource("2_jtfbr")]
+[node name="SyncShaderTimeContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="7" unique_id=1177281189 instance=ExtResource("2_jtfbr")]
 unique_name_in_owner = true
 layout_mode = 2
 
 [node name="PropertyLabel" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/SyncShaderTimeContainer/MarginContainer/HBoxContainer" parent_id_path=PackedInt32Array(1177281189, 1985752979) index="0" unique_id=1523211957]
 text = "Sync Shader Time"
 
-[node name="DebugPanelContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="7" unique_id=1380665767 instance=ExtResource("2_jtfbr")]
+[node name="DebugPanelContainer" parent="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer" parent_id_path=PackedInt32Array(1768564502, 998451736) index="8" unique_id=1380665767 instance=ExtResource("2_jtfbr")]
 unique_name_in_owner = true
 layout_mode = 2
 
@@ -446,6 +453,7 @@ visible = false
 [editable path="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/InputDeviceContainer"]
 [editable path="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/OutputDeviceContainer"]
 [editable path="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/ExportResolutionContainer"]
+[editable path="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/ExportSampleRateContainer"]
 [editable path="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/FFmpegPathContainer"]
 [editable path="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/DeleteTemporaryFilesContainer"]
 [editable path="HSplitContainer/MainContainer/MarginContainer/VSplitContainer/TabContainer/SettingsContainer/MarginContainer/ScrollContainer/VBoxContainer/SyncElementShakeContainer"]

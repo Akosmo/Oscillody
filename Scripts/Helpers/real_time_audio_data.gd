@@ -110,14 +110,18 @@ func get_current_magnitude() -> float:
 		not AudioManager.is_master_playing() or
 		_spectrum_analyzer_effect_instance == null or
 		_begin_frequency == null or
-		(_begin_frequency < 20 and _begin_frequency > 60) or
+		_begin_frequency < 20 or
+		_begin_frequency > 60 or
 		_end_frequency == null or
-		(_begin_frequency < 60 and _begin_frequency > 150) or
+		_end_frequency < 60 or
+		_end_frequency > 150 or
 		_minimum_decibels == null or
-		(_minimum_decibels < -100 and _minimum_decibels > -10) or
+		_minimum_decibels < -100 or
+		_minimum_decibels > -5 or
 		_smoothing_type == null or
 		_smoothing_amount == null or
-		(_smoothing_amount < 0.1 and _smoothing_amount > 1.0)
+		_smoothing_amount < 0.1 or
+		_smoothing_amount > 1.0
 	):
 		return 0.0
 	

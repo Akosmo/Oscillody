@@ -47,9 +47,7 @@ func _ready() -> void:
 	_master_container.set_property_value(&"")
 	_master_container.set_reset_value(&"")
 	
-	_export_video_button.set_disabled(
-		SettingsManager.get_ffmpeg_path().is_empty() or AudioManager.get_stream_names().is_empty()
-	)
+	_update_export_button()
 
 func _connect_signals() -> void:
 	_preset_container.property_value_changed.connect(_on_property_value_changed)
@@ -62,7 +60,11 @@ func _connect_signals() -> void:
 	_export_video_button.pressed.connect(_on_export_video_pressed)
 	_export_video_file_dialog.file_selected.connect(_on_saving_video_file)
 	
-	AudioManager.stream_list_updated.connect(_on_stream_list_updated)
+	AudioManager.stream_list_updated.connect(_update_export_button)
+	SettingsManager.ffmpeg_status_changed.connect(_update_export_button)
+	ElementManager.element_created.connect(_on_element_count_changed)
+	ElementManager.element_deleted.connect(_on_element_count_changed)
+	ElementManager.elements_cleared.connect(_update_export_button)
 	FileManager.preset_saved.connect(_on_preset_saved)
 	FileManager.canceled_preset_change.connect(_on_canceled_preset_changed)
 
@@ -141,17 +143,20 @@ func _on_property_reset_pressed(p_property_key: StringName) -> void:
 func _on_export_video_pressed() -> void:
 	CustomLogger.log_normal("Selecting export path for video.")
 	
-	if SettingsManager.get_ffmpeg_path().is_empty():
-		CustomLogger.log_error("Cannot export video without a valid FFmpeg path. Check the Settings tab.")
-		return
-	
 	_export_video_file_dialog.popup()
 
 func _on_saving_video_file(p_path: String) -> void:
 	MovieWriterUtilities.initialize_export(p_path)
 
-func _on_stream_list_updated() -> void:
-	_export_video_button.set_disabled(AudioManager.get_stream_names().is_empty())
+func _update_export_button() -> void:
+	_export_video_button.set_disabled(
+		SettingsManager.get_ffmpeg_path().is_empty() or
+		AudioManager.get_stream_names().is_empty() or
+		ElementManager.get_element_count() <= 0
+	)
+
+func _on_element_count_changed(_p_element: Element) -> void:
+	_update_export_button()
 
 func _on_preset_saved(p_preset_name: String) -> void:
 	_preset_container.option_button.clear()

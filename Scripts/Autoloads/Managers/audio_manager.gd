@@ -25,6 +25,8 @@ extends Node
 signal stream_list_updated
 ## Emitted whenever a different stream is set as Master (audible).
 signal master_changed
+## Emitted whenever a new audio effect is added or removed from any bus.
+signal buses_changed
 
 ## Emitted whenever the player control attempts to play or pause the Master stream player.
 signal play_pause_requested
@@ -133,12 +135,17 @@ func set_master_name(p_name: StringName) -> void:
 func get_master_name() -> StringName:
 	return _master_name
 
-## Emits [signal master_changed], and also [signal stream_list_updated] beforehand
+## Emits [signal master_changed] and also [signal stream_list_updated] beforehand
 ## if [param p_setup] is [code]true[/code].
 func notify_updated_streams(p_setup: bool) -> void:
 	if p_setup:
 		stream_list_updated.emit()
 	master_changed.emit()
+
+## Emits [signal buses_changed]. Necessary to update any existing [AudioEffectInstance]s, since any stored
+## instances become invalid whenever an effect is added, removed, or swapped in a relevant bus.
+func notify_bus_changes() -> void:
+	buses_changed.emit()
 
 ## Clear [member _streams].
 func clear_streams() -> void:

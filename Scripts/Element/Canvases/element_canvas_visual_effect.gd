@@ -78,27 +78,32 @@ func _ready() -> void:
 	
 	_connect_signals()
 
-func _process(_p_delta: float) -> void:
+func _process(p_delta: float) -> void:
 	if element.get_visual_effect_type() == ElementVisualEffect.VisualEffectType.GLITCH:
-		_glitch_block_time += 0.5 * \
+		_glitch_block_time += 30.0 * \
+		p_delta * \
 		element.get_glitch_block_speed() + \
 		_get_reaction_magnitude(element.get_glitch_block_speed_reaction()) - 1.0
 		_glitch_shader_material.set_shader_parameter("block_time", _glitch_block_time)
-		_glitch_line_time += 0.5 * \
+		_glitch_line_time += 30.0 * \
+		p_delta * \
 		element.get_glitch_line_speed() + \
 		_get_reaction_magnitude(element.get_glitch_line_speed_reaction()) - 1.0
 		_glitch_shader_material.set_shader_parameter("line_time", _glitch_line_time)
 	elif element.get_visual_effect_type() == ElementVisualEffect.VisualEffectType.SCANLINES:
-		_scanlines_time += 0.5 * \
+		_scanlines_time += 30.0 * \
+		p_delta * \
 		element.get_scanlines_speed() + \
 		_get_reaction_magnitude(element.get_scanlines_speed_reaction()) - 1.0
 		_scanlines_shader_material.set_shader_parameter("custom_time", _scanlines_time)
 	elif element.get_visual_effect_type() == ElementVisualEffect.VisualEffectType.TAPE_DISTORTION:
-		_tape_distortion_wave_time += 0.02 * \
+		_tape_distortion_wave_time += 1.2 * \
+		p_delta * \
 		element.get_tape_distortion_wave_speed() + \
 		_get_reaction_magnitude(element.get_tape_distortion_wave_speed_reaction() * 0.1) - 1.0
 		_tape_distortion_shader_material.set_shader_parameter("wave_speed", _tape_distortion_wave_time)
-		_tape_distortion_block_time += 0.02 * \
+		_tape_distortion_block_time += 4.8 * \
+		p_delta * \
 		element.get_tape_distortion_block_speed() + \
 		_get_reaction_magnitude(element.get_tape_distortion_block_speed_reaction() * 0.1) - 1.0
 		_tape_distortion_shader_material.set_shader_parameter("block_speed", _tape_distortion_block_time)
@@ -211,6 +216,7 @@ func _connect_signals() -> void:
 	element.property_changed.connect(_on_element_property_changed)
 	
 	AudioManager.stream_list_updated.connect(_on_stream_list_updated)
+	AudioManager.buses_changed.connect(_on_stream_list_updated)
 
 func _on_element_property_changed(p_property: StringName) -> void:
 	match p_property:

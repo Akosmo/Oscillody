@@ -92,12 +92,21 @@ func _process(_p_delta: float) -> void:
 			imported_audio_files += "]"
 			var full_bus_info_str: String = ""
 			for bus_idx: int in AudioServer.get_bus_count():
+				var effect_array: PackedStringArray = []
+				for idx: int in AudioServer.get_bus_effect_count(bus_idx):
+					if AudioServer.get_bus_effect(bus_idx, idx) is AudioEffectSpectrumAnalyzer:
+						effect_array.append("Spectrum")
+					elif AudioServer.get_bus_effect(bus_idx, idx) is AudioEffectCapture:
+						effect_array.append("Capture")
+					else:
+						effect_array.append("Unknown Effect")
 				var line_str: String = \
-				"Name: {name}, Muted: {muted}, Number of Effects: {number_of_effects}".format(
+				"Name: {name}, Muted: {muted}
+				- Effects: {effect_array}".format(
 					{
 						"name": AudioServer.get_bus_name(bus_idx),
 						"muted": AudioServer.is_bus_mute(bus_idx),
-						"number_of_effects": AudioServer.get_bus_effect_count(bus_idx)
+						"effect_array": effect_array
 					}
 				)
 				if not bus_idx == AudioServer.get_bus_count() - 1:

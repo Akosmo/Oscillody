@@ -18,7 +18,7 @@
 class_name ShaderUtilities
 extends RefCounted
 
-const INCREMENT: float = 0.02
+const INCREMENT: float = 1.2
 
 var _shader_time: float
 

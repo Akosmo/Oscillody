@@ -200,6 +200,7 @@ func _connect_signals() -> void:
 	element.property_changed.connect(_on_element_property_changed)
 	
 	AudioManager.stream_list_updated.connect(_on_stream_list_updated)
+	AudioManager.buses_changed.connect(_on_stream_list_updated)
 	SettingsManager.sync_element_shake_requested.connect(_on_sync_element_shake)
 	WindowUtilities.get_subviewport().size_changed.connect(_on_subviewport_size_changed)
 

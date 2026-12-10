@@ -39,35 +39,7 @@ func _ready() -> void:
 	
 	CustomLogger.log_normal("Oscillody fully launched.")
 	
-	_fading_logo_rect = TextureRect.new()
-	_fading_logo_rect.set_texture(preload("uid://ctpaskguaxpuu"))
-	_fading_logo_rect.set_expand_mode(TextureRect.ExpandMode.EXPAND_IGNORE_SIZE)
-	_fading_logo_rect.set_anchors_preset(Control.LayoutPreset.PRESET_FULL_RECT)
-	_fading_logo_rect.set_pivot_offset(WindowUtilities.get_window_size() * 0.5)
-	add_child(_fading_logo_rect)
-	move_child(_fading_logo_rect, 4) # Just behind the popups in the tree.
-	
-	_fading_background_rect = TextureRect.new()
-	_fading_background_rect.set_texture(preload("uid://by6gjepqa5s2y"))
-	_fading_background_rect.set_expand_mode(TextureRect.ExpandMode.EXPAND_IGNORE_SIZE)
-	_fading_background_rect.set_anchors_preset(Control.LayoutPreset.PRESET_FULL_RECT)
-	add_child(_fading_background_rect)
-	move_child(_fading_background_rect, 4) # Just behind the logo in the tree.
-	
-	var tween: Tween
-	tween = create_tween()
-	tween.set_parallel(true)
-	tween.set_ease(Tween.EaseType.EASE_IN).set_trans(Tween.TransitionType.TRANS_BACK)
-	tween.tween_method(_fading_logo_rect.set_scale, Vector2.ONE, Vector2.ONE * 1.5, 0.25)
-	tween.tween_method(_fading_logo_rect.set_modulate, Color.WHITE, Color(1.0, 1.0, 1.0, 0.0), 0.25)
-	tween.tween_method(_fading_background_rect.set_modulate, Color.WHITE, Color(1.0, 1.0, 1.0, 0.0), 0.25)
-	tween.finished.connect(_on_tween_finished, CONNECT_ONE_SHOT)
-	
-	_launch_audio_player = AudioStreamPlayer.new()
-	_launch_audio_player.set_stream(preload("uid://og7aec2o5dkr"))
-	_launch_audio_player.set_autoplay(true)
-	add_child(_launch_audio_player)
-	_launch_audio_player.finished.connect(_on_audio_finished, CONNECT_ONE_SHOT)
+	_transition_from_boot_splash()
 
 func _process(_p_delta: float) -> void:
 	if _is_ui_visible or _close_request_popup.is_visible():
@@ -104,6 +76,37 @@ func _unhandled_key_input(event: InputEvent) -> void:
 			_debug_container.set_visible(not _is_ui_visible)
 		_player_control_container.set_visible(not _is_ui_visible)
 		_is_ui_visible = not _is_ui_visible
+
+func _transition_from_boot_splash() -> void:
+	_fading_logo_rect = TextureRect.new()
+	_fading_logo_rect.set_texture(preload("uid://ctpaskguaxpuu"))
+	_fading_logo_rect.set_expand_mode(TextureRect.ExpandMode.EXPAND_IGNORE_SIZE)
+	_fading_logo_rect.set_anchors_preset(Control.LayoutPreset.PRESET_FULL_RECT)
+	_fading_logo_rect.set_pivot_offset(WindowUtilities.get_window_size() * 0.5)
+	add_child(_fading_logo_rect)
+	move_child(_fading_logo_rect, 4) # Just behind the popups in the tree.
+	
+	_fading_background_rect = TextureRect.new()
+	_fading_background_rect.set_texture(preload("uid://by6gjepqa5s2y"))
+	_fading_background_rect.set_expand_mode(TextureRect.ExpandMode.EXPAND_IGNORE_SIZE)
+	_fading_background_rect.set_anchors_preset(Control.LayoutPreset.PRESET_FULL_RECT)
+	add_child(_fading_background_rect)
+	move_child(_fading_background_rect, 4) # Just behind the logo in the tree.
+	
+	var tween: Tween
+	tween = create_tween()
+	tween.set_parallel(true)
+	tween.set_ease(Tween.EaseType.EASE_IN).set_trans(Tween.TransitionType.TRANS_BACK)
+	tween.tween_method(_fading_logo_rect.set_scale, Vector2.ONE, Vector2.ONE * 1.5, 0.25)
+	tween.tween_method(_fading_logo_rect.set_modulate, Color.WHITE, Color(1.0, 1.0, 1.0, 0.0), 0.25)
+	tween.tween_method(_fading_background_rect.set_modulate, Color.WHITE, Color(1.0, 1.0, 1.0, 0.0), 0.25)
+	tween.finished.connect(_on_tween_finished, CONNECT_ONE_SHOT)
+	
+	_launch_audio_player = AudioStreamPlayer.new()
+	_launch_audio_player.set_stream(preload("uid://og7aec2o5dkr"))
+	_launch_audio_player.set_autoplay(true)
+	add_child(_launch_audio_player)
+	_launch_audio_player.finished.connect(_on_audio_finished, CONNECT_ONE_SHOT)
 
 func _on_mouse_timer_timeout() -> void:
 	if DisplayServer.mouse_get_mode() == DisplayServer.MouseMode.MOUSE_MODE_VISIBLE:

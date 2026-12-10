@@ -23,9 +23,6 @@ var _update_last_checked_at: int
 var _current_time: int
 
 func _ready() -> void:
-	if OS.has_feature("movie"):
-		return
-	
 	request_completed.connect(_on_request_completed)
 	
 	_update_last_checked_at = SettingsManager.get_update_last_checked_at()
@@ -92,6 +89,7 @@ func _on_request_completed(
 	if json_body == null:
 		CustomLogger.log_error("Could not parse request for latest version.")
 		return
+	
 	var current_version: String = ProjectSettings.get_setting("application/config/version")
 	if current_version.containsn("v"):
 		current_version = current_version.replacen("v", "")
@@ -103,26 +101,27 @@ func _on_request_completed(
 			{"current": current_version, "latest": latest_version}
 		)
 	)
-	var current_version_array: PackedStringArray = current_version.split(".")
-	var latest_version_array: PackedStringArray = latest_version.split(".")
+	_compare_versions(current_version.split("."), latest_version.split("."))
+
+func _compare_versions(p_current: PackedStringArray, p_latest: PackedStringArray) -> void:
 	CustomLogger.log_normal(
 		"Current version (array): {current} - Latest version (array): {latest}".format(
-			{"current": current_version_array, "latest": latest_version_array}
+			{"current": p_current, "latest": p_latest}
 		)
 	)
-	if current_version_array[0].to_int() == latest_version_array[0].to_int():
-		if current_version_array[1].to_int() == latest_version_array[1].to_int():
-			if current_version_array[2].to_int() >= latest_version_array[2].to_int():
+	if p_current[0].to_int() == p_latest[0].to_int():
+		if p_current[1].to_int() == p_latest[1].to_int():
+			if p_current[2].to_int() >= p_latest[2].to_int():
 				CustomLogger.log_normal("There are no new updates (checked major, minor, and patch numbers).")
 			else:
 				CustomLogger.log_normal("New patch version available.")
 				PopupManager.request_popup(PopupManager.PopupType.UPDATE)
-		elif current_version_array[1].to_int() > latest_version_array[1].to_int():
+		elif p_current[1].to_int() > p_latest[1].to_int():
 			CustomLogger.log_normal("There are no new updates (checked major and minor numbers).")
 		else:
 			CustomLogger.log_normal("New minor version available.")
 			PopupManager.request_popup(PopupManager.PopupType.UPDATE)
-	elif current_version_array[0].to_int() > latest_version_array[0].to_int():
+	elif p_current[0].to_int() > p_latest[0].to_int():
 		CustomLogger.log_normal("There are no new updates (checked major number).")
 	else:
 		CustomLogger.log_normal("New major version available.")

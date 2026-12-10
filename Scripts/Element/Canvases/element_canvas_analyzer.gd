@@ -23,6 +23,7 @@ var _element_ui_configurations: ElementAnalyzerUIConfigurations
 
 var _node_2d: Node2D
 
+var _capture_effect: AudioEffectCapture
 var _bus_index: int
 var _effect_index: int
 
@@ -33,7 +34,7 @@ func _ready() -> void:
 	_node_2d.set_script(preload("uid://cponhhfeulyxf"))
 	_node_2d.element = element
 	add_child(_node_2d)
-	_on_stream_list_updated()
+	#_on_stream_list_updated()
 	
 	_bus_index = -1
 	_effect_index = -1
@@ -48,10 +49,25 @@ func _process(_p_delta: float) -> void:
 
 func _exit_tree() -> void:
 	if _bus_index > 0:
+		_on_stream_list_updated() # Updating the effect index to make sure it's deleted.
 		AudioServer.remove_bus_effect(_bus_index, _effect_index)
+		AudioManager.notify_bus_changes()
 
 func get_element() -> Element:
 	return element
+
+func _get_effect_index() -> int:
+	var ret: int = -1
+	if _capture_effect == null:
+		return ret
+	
+	for idx: int in AudioServer.get_bus_effect_count(_bus_index):
+		if idx == 0:
+			continue
+		if AudioServer.get_bus_effect(_bus_index, idx) == _capture_effect:
+			ret = idx
+	
+	return ret
 
 func _connect_signals() -> void:
 	element.property_changed.connect(_on_element_property_changed)
@@ -96,14 +112,20 @@ func _on_element_property_changed(p_property: StringName) -> void:
 
 func _on_stream_list_updated() -> void:
 	if _bus_index != AudioServer.get_bus_index(element.get_audio_source()):
-		if _bus_index > 0:
+		if _bus_index > 0 and _effect_index > 0:
 			AudioServer.remove_bus_effect(_bus_index, _effect_index)
+			AudioManager.notify_bus_changes()
 		_bus_index = AudioServer.get_bus_index(element.get_audio_source())
 		_effect_index = -1
 	if _bus_index > 0:
-		AudioServer.add_bus_effect(_bus_index, AudioEffectCapture.new())
-		_effect_index = AudioServer.get_bus_effect_count(_bus_index) - 1
-		_node_2d.set_capture_effect(AudioServer.get_bus_effect(_bus_index, _effect_index))
+		if _effect_index < 1: # SpectrumAnalyzer effect is always on the first index.
+			_capture_effect = AudioEffectCapture.new()
+			AudioServer.add_bus_effect(_bus_index, _capture_effect)
+			_effect_index = _get_effect_index()
+			_node_2d.set_capture_effect(_capture_effect)
+			AudioManager.notify_bus_changes()
+		else:
+			_effect_index = _get_effect_index()
 	else:
 		_node_2d.set_capture_effect(null)
 

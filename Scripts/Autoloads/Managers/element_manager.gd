@@ -25,6 +25,7 @@ extends Node
 signal element_created(p_element: Element)
 ## Emitted when an [Element] is deleted.
 signal element_deleted(p_element: Element)
+signal elements_cleared
 ## Emitted when an [Element] changes type.
 signal element_type_changed(p_old_element: Element, p_new_element: Element)
 ## Emitted when [member Element._layer] is updated in all Elements.
@@ -47,14 +48,15 @@ var _element_visual_effect_ui_configurations: ElementVisualEffectUIConfiguration
 func _init() -> void:
 	_element_unique_id = -1
 	
-	AudioManager.stream_list_updated.connect(_on_stream_list_updated)
-	
 	_element_empty_ui_configurations = preload("uid://c5noed3x5ibew")
 	_element_analyzer_ui_configurations = preload("uid://blysgijw0k6ah")
 	_element_image_ui_configurations = preload("uid://d22vhxv5sqx2t")
 	_element_shader_ui_configurations = preload("uid://ccdqa8ifs0fso")
 	_element_text_ui_configurations = preload("uid://c4nnun8qgukty")
 	_element_visual_effect_ui_configurations = preload("uid://0sc0lp6palt8")
+
+func _ready() -> void:
+	AudioManager.stream_list_updated.connect(_on_stream_list_updated)
 
 func get_elements(p_duplicate: bool) -> Array[Element]:
 	if p_duplicate:
@@ -195,6 +197,8 @@ func clear_elements() -> void:
 	
 	if not _elements.is_empty() or not _element_ui_configurations_array.is_empty():
 		CustomLogger.log_critical_error("Could not clear Element lists properly.")
+	
+	elements_cleared.emit()
 
 ## Changes the type of an [Element]. Should only be used by calling [method Element.set_type].[br]
 ## [b]Note:[/b] The [Element] Resource doesn't remain the same, as this method makes a new [Element]

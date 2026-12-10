@@ -160,7 +160,7 @@ func get_configurations() -> Dictionary[StringName, Dictionary]:
 			DEFAULT_VALUE: -25.0,
 			VISIBLE: _reaction_visibility,
 			MINIMUM: -100.0,
-			MAXIMUM: -10.0,
+			MAXIMUM: -5.0,
 			STEP: 5.0,
 			ROUNDED: true
 		},

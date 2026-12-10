@@ -400,6 +400,8 @@ Element, or to make other properties react to the bass frequencies of the select
 			ret = "Sets the output device used to play back audio."
 		SettingsManager.SN_EXPORT_RESOLUTION:
 			ret = "Sets the resolution used for exported videos."
+		SettingsManager.SN_EXPORT_SAMPLE_RATE:
+			ret = "Sets the sample rate used for exported videos."
 		SettingsManager.SN_FFMPEG_PATH:
 			ret = "Sets the path of the FFmpeg executable necessary for video export. This button is disabled \
 if the selected path is already selected. If necessary, click the reset button."
