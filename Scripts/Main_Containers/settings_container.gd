@@ -19,9 +19,11 @@ extends PanelContainer
 
 @onready var _input_device_container: PropertyContainer = %InputDeviceContainer
 @onready var _output_device_container: PropertyContainer = %OutputDeviceContainer
+@onready var _ffmpeg_path_container: PropertyContainer = %FFmpegPathContainer
 @onready var _export_resolution_container: PropertyContainer = %ExportResolutionContainer
 @onready var _export_sample_rate_container: PropertyContainer = %ExportSampleRateContainer
-@onready var _ffmpeg_path_container: PropertyContainer = %FFmpegPathContainer
+@onready var _export_encoding_speed_container: PropertyContainer = %ExportEncodingSpeedContainer
+@onready var _export_quality_target_container: PropertyContainer = %ExportQualityTargetContainer
 @onready var _delete_temporary_files_container: PropertyContainer = %DeleteTemporaryFilesContainer
 @onready var _sync_element_shake_container: PropertyContainer = %SyncElementShakeContainer
 @onready var _sync_shader_time_container: PropertyContainer = %SyncShaderTimeContainer
@@ -42,20 +44,6 @@ func _ready() -> void:
 	_output_device_container.set_property_value_with_node(SettingsManager.get_output_device())
 	_output_device_container.property_value_changed.connect(_on_property_value_changed)
 	
-	_export_resolution_container.set_control_node(PropertyContainer.ControlNode.OPTION_BUTTON)
-	_export_resolution_container.set_property_key(SettingsManager.SN_EXPORT_RESOLUTION)
-	for resolution: StringName in SettingsManager.EXPORT_RESOLUTIONS:
-		_export_resolution_container.option_button.add_item(resolution)
-	_export_resolution_container.set_property_value_with_node(SettingsManager.get_export_resolution())
-	_export_resolution_container.property_value_changed.connect(_on_property_value_changed)
-	
-	_export_sample_rate_container.set_control_node(PropertyContainer.ControlNode.OPTION_BUTTON)
-	_export_sample_rate_container.set_property_key(SettingsManager.SN_EXPORT_SAMPLE_RATE)
-	for resolution: StringName in SettingsManager.EXPORT_SAMPLE_RATES:
-		_export_sample_rate_container.option_button.add_item(resolution)
-	_export_sample_rate_container.set_property_value_with_node(SettingsManager.get_export_sample_rate())
-	_export_sample_rate_container.property_value_changed.connect(_on_property_value_changed)
-	
 	_ffmpeg_path_container.set_control_node(PropertyContainer.ControlNode.BUTTON)
 	_ffmpeg_path_container.set_property_key(SettingsManager.SN_FFMPEG_PATH)
 	_ffmpeg_path_container.use_file_dialog()
@@ -65,6 +53,38 @@ func _ready() -> void:
 	_ffmpeg_path_container.set_property_value_with_node(SettingsManager.get_ffmpeg_path())
 	_ffmpeg_path_container.set_reset_value("")
 	_ffmpeg_path_container.property_value_changed.connect(_on_property_value_changed)
+	
+	_export_resolution_container.set_control_node(PropertyContainer.ControlNode.OPTION_BUTTON)
+	_export_resolution_container.set_property_key(SettingsManager.SN_EXPORT_RESOLUTION)
+	for resolution: StringName in SettingsManager.EXPORT_RESOLUTIONS:
+		_export_resolution_container.option_button.add_item(resolution)
+	_export_resolution_container.set_property_value_with_node(SettingsManager.get_export_resolution())
+	_export_resolution_container.property_value_changed.connect(_on_property_value_changed)
+	
+	_export_sample_rate_container.set_control_node(PropertyContainer.ControlNode.OPTION_BUTTON)
+	_export_sample_rate_container.set_property_key(SettingsManager.SN_EXPORT_SAMPLE_RATE)
+	for sample_rate: StringName in SettingsManager.EXPORT_SAMPLE_RATES:
+		_export_sample_rate_container.option_button.add_item(sample_rate)
+	_export_sample_rate_container.set_property_value_with_node(SettingsManager.get_export_sample_rate())
+	_export_sample_rate_container.property_value_changed.connect(_on_property_value_changed)
+	
+	_export_encoding_speed_container.set_control_node(PropertyContainer.ControlNode.OPTION_BUTTON)
+	_export_encoding_speed_container.set_property_key(SettingsManager.SN_EXPORT_ENCODING_SPEED)
+	for speed: StringName in SettingsManager.EXPORT_ENCODING_SPEEDS:
+		_export_encoding_speed_container.option_button.add_item(speed)
+	_export_encoding_speed_container.set_property_value_with_node(SettingsManager.get_export_encoding_speed())
+	_export_encoding_speed_container.set_reset_value(SettingsManager.EXPORT_ENCODING_SPEEDS[2])
+	_export_encoding_speed_container.property_value_changed.connect(_on_property_value_changed)
+	
+	_export_quality_target_container.set_control_node(PropertyContainer.ControlNode.NUMERICAL)
+	_export_quality_target_container.set_property_key(SettingsManager.SN_EXPORT_QUALITY_TARGET)
+	_export_quality_target_container.spin_box.set_min(0)
+	_export_quality_target_container.spin_box.set_max(15)
+	_export_quality_target_container.spin_box.set_step(1)
+	_export_quality_target_container.spin_box.set_use_rounded_values(true)
+	_export_quality_target_container.set_property_value_with_node(SettingsManager.get_export_quality_target())
+	_export_quality_target_container.set_reset_value(2)
+	_export_quality_target_container.property_value_changed.connect(_on_property_value_changed)
 	
 	_delete_temporary_files_container.set_control_node(PropertyContainer.ControlNode.CHECK_BUTTON)
 	_delete_temporary_files_container.set_property_key(SettingsManager.SN_DELETE_TEMPORARY_FILES)
@@ -101,6 +121,14 @@ func _on_property_value_changed(p_property_key: StringName, p_property_value: Va
 		SettingsManager.SN_OUTPUT_DEVICE:
 			if SettingsManager.set_output_device(str(p_property_value)):
 				CustomLogger.log_error("Could not set output device.")
+		SettingsManager.SN_FFMPEG_PATH:
+			if SettingsManager.set_ffmpeg_path(str(p_property_value)):
+				CustomLogger.log_error(
+					"Could not set FFmpeg path. File should be named \"ffmpeg.exe\"."
+				)
+				_ffmpeg_path_container.set_property_value_with_node(_ffmpeg_path_container.get_reset_value())
+			else:
+				_ffmpeg_path_container.button.set_disabled(true)
 		SettingsManager.SN_EXPORT_RESOLUTION:
 			var new_value: String = ""
 			for resolution: String in SettingsManager.EXPORT_RESOLUTIONS:
@@ -114,15 +142,17 @@ func _on_property_value_changed(p_property_key: StringName, p_property_value: Va
 				if sample_rate.containsn(str(p_property_value)):
 					new_value = sample_rate
 			if SettingsManager.set_export_sample_rate(new_value):
-				CustomLogger.log_error("Could not set export sample_rate.")
-		SettingsManager.SN_FFMPEG_PATH:
-			if SettingsManager.set_ffmpeg_path(str(p_property_value)):
-				CustomLogger.log_error(
-					"Could not set FFmpeg path. File should be named \"ffmpeg.exe\"."
-				)
-				_ffmpeg_path_container.set_property_value_with_node(_ffmpeg_path_container.get_reset_value())
-			else:
-				_ffmpeg_path_container.button.set_disabled(true)
+				CustomLogger.log_error("Could not set export sample rate.")
+		SettingsManager.SN_EXPORT_ENCODING_SPEED:
+			var new_value: String = ""
+			for speed: String in SettingsManager.EXPORT_ENCODING_SPEEDS:
+				if speed.containsn(str(p_property_value)):
+					new_value = speed
+			if SettingsManager.set_export_encoding_speed(new_value):
+				CustomLogger.log_error("Could not set export encoding speed.")
+		SettingsManager.SN_EXPORT_QUALITY_TARGET:
+			if SettingsManager.set_export_quality_target(p_property_value):
+				CustomLogger.log_error("Could not set export quality target.")
 		SettingsManager.SN_DELETE_TEMPORARY_FILES:
 			SettingsManager.set_delete_temporary_files(p_property_value as bool)
 		SettingsManager.SN_SYNC_ELEMENT_SHAKE:

@@ -61,6 +61,7 @@ const ROUNDED: StringName = &"ui_rounded"
 const OPTIONS: StringName = &"ui_options"
 
 ## The Element linked to this configuration object.
+@warning_ignore("unused_private_class_variable")
 var _element: Element
 
 ## Links an Element to this configuration object.

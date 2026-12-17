@@ -19,6 +19,12 @@ extends Node
 
 signal export_finished(p_path: String)
 
+enum ExitCode {
+	SUCCESS,
+	FAILED_INITIALIZATION,
+	CANCELED
+}
+
 var _empty_frames: int
 var _total_frames: int
 
@@ -28,6 +34,8 @@ var _save_path: String
 var _pipe_stdio: FileAccess
 var _pipe_stderr: FileAccess
 var _movie_writer_pid: int
+var _movie_writer_ffmpeg_pid: int
+var _powershell_pid: int
 var _ffmpeg_pid: int
 
 var _stdio_line: String
@@ -53,14 +61,17 @@ func _process(_p_delta: float) -> void:
 		return
 	
 	if _movie_writer_pid >= 0:
-		await _check_writer_progress()
+		_check_movie_writer_progress()
+	elif _movie_writer_ffmpeg_pid >= 0 and _powershell_pid >= 0:
+		_check_movie_writer_ffmpeg_progress()
 	elif _ffmpeg_pid >= 0:
-		await _check_ffmpeg_progress()
+		_check_ffmpeg_progress()
 
 func initialize_export(p_path: String) -> void:
 	CustomLogger.log_normal("Exporting video to " + p_path)
 	
-	_run_pre_export_checks(p_path)
+	if _run_pre_export_checks(p_path):
+		return
 	
 	if FileManager.save_settings():
 		return
@@ -70,6 +81,8 @@ func initialize_export(p_path: String) -> void:
 	
 	if FileManager.save_preset(FileManager.EXPORT_PRESET_NAME, true):
 		return
+	
+	_init_values() # Making sure values are reset.
 	
 	_save_path = p_path
 	if _save_path.get_extension() != "mp4":
@@ -112,9 +125,15 @@ func get_progress_value() -> float:
 
 func cancel_export() -> void:
 	var active_pid: int = get_active_process_id()
-	if OS.kill(active_pid):
+	if active_pid >= 0 and OS.is_process_running(active_pid) and OS.kill(active_pid):
 		CustomLogger.log_error("Could not cancel export. PID: " + str(active_pid))
 		return
+	if _movie_writer_ffmpeg_pid >= 0: # Using `OS.is_process_running()` is not possible here.
+		if OS.kill(_movie_writer_ffmpeg_pid):
+			CustomLogger.log_warning("Could not kill MovieWriter FFmpeg process.")
+	if OS.is_process_running(_powershell_pid):
+		if OS.kill(_powershell_pid):
+			CustomLogger.log_warning("Could not kill PowerShell process.")
 	
 	_export_canceled = true
 	
@@ -138,6 +157,8 @@ func _init_values() -> void:
 		_pipe_stderr = null
 	
 	_movie_writer_pid = -1
+	_movie_writer_ffmpeg_pid = -1
+	_powershell_pid = -1
 	_ffmpeg_pid = -1
 	
 	_stdio_line = ""
@@ -147,39 +168,207 @@ func _init_values() -> void:
 	
 	_export_canceled = false
 
-func _run_pre_export_checks(p_path: String) -> void:
+func _run_pre_export_checks(p_path: String) -> Error:
 	if p_path.is_empty():
 		CustomLogger.log_error("Empty export path.")
-		return
+		return Error.FAILED
 	
 	if FileManager.check_directory(p_path.get_base_dir()):
-		return
+		return Error.FAILED
 	
 	if SettingsManager.get_ffmpeg_path().is_empty():
 		CustomLogger.log_error("Cannot export video without a valid FFmpeg path. Check the Settings tab.")
-		return
+		return Error.FAILED
 	
 	if not FileAccess.file_exists(SettingsManager.get_ffmpeg_path()):
 		CustomLogger.log_error("FFmpeg path is no longer valid. Reselect it in the Settings tab.")
-		return
+		return Error.FAILED
 	
 	if AudioManager.get_stream_names().is_empty():
 		CustomLogger.log_error("Cannot export video without any imported audio.")
-		return
+		return Error.FAILED
 	
 	if ElementManager.get_element_count() <= 0:
 		CustomLogger.log_error("Cannot export video without any visualizer Elements.")
-		return
+		return Error.FAILED
 	
 	if FileManager.check_directory(FileManager.get_directory(FileManager.AppDirectory.TEMP)):
+		return Error.FAILED
+	
+	return Error.OK
+
+func _launch_movie_writer_process() -> void:
+	var mix_rate: String = \
+	"44100" if SettingsManager.get_export_sample_rate() == SettingsManager.EXPORT_SAMPLE_RATES[0] else "48000"
+	var process_arguments: PackedStringArray = [
+		"--scene", "uid://bo8typ4f1m1v4", # visualizer.tscn
+		"--write-movie", _temp_path,
+		"--disable-vsync",
+		"--fixed-fps", "60",
+		"--resolution", "1152x648",
+		"--",
+		"--override-mix-rate=" + mix_rate,
+		"--ffmpeg-path=" + SettingsManager.get_ffmpeg_path(),
+		"--ffmpeg-preset=" + SettingsManager.get_export_encoding_speed().replace(" ", "").to_lower(),
+		"--ffmpeg-crf=" + str(SettingsManager.get_export_quality_target() + 15) # 15-30 range.
+	]
+	CustomLogger.log_normal("Launching MovieWriter with the arguments: " + str(process_arguments))
+	PopupManager.request_popup(PopupManager.PopupType.PROGRESS)
+	
+	var pipe_dict: Dictionary = OS.execute_with_pipe(OS.get_executable_path(), process_arguments, false)
+	if pipe_dict.is_empty():
+		CustomLogger.log_error("Failed to start video export.")
+		_abort_and_close_progress()
+		return
+	
+	_pipe_stdio = pipe_dict.get("stdio")
+	_pipe_stderr = pipe_dict.get("stderr")
+	_movie_writer_pid = pipe_dict.get("pid")
+	
+	if _pipe_stdio == null or _pipe_stderr == null:
+		CustomLogger.log_warning("Could not launch MovieWriter process due to null pipes.")
+		_abort_and_close_progress()
+		return
+	
+	if not _pipe_stdio.is_open():
+		CustomLogger.log_warning("Could not launch MovieWriter process due to a closed pipe.")
+		_abort_and_close_progress()
+		return
+	if not _pipe_stderr.is_open():
+		CustomLogger.log_warning("Could not launch MovieWriter process due to a closed pipe.")
+		_abort_and_close_progress()
+		return
+	
+	if _movie_writer_pid < 0 or not OS.is_process_running(_movie_writer_pid):
+		CustomLogger.log_error(
+			"Unsuccessful launch of MovieWriter instance. Error (if any): " + _pipe_stderr.get_as_text() + \
+			" - PID (if any): " + str(_movie_writer_pid) + \
+			" - Process running: " + str(OS.is_process_running(_movie_writer_pid))
+		)
+		_abort_and_close_progress()
+		return
+	
+	_total_frames = roundi(AudioManager.get_master_duration()) * 60
+	CustomLogger.log_normal("Total frames (master duration times frame rate): " + str(_total_frames))
+
+func _launch_powershell() -> void:
+	var args: PackedStringArray = [
+		"-Command",
+		"Get-Process",
+		"-id", str(_movie_writer_ffmpeg_pid)
+	]
+	
+	var pipe_dict: Dictionary
+	pipe_dict = OS.execute_with_pipe("powershell.exe", args, false)
+	
+	if pipe_dict.is_empty():
+		CustomLogger.log_warning("Could not check for temporary files.")
+		_abort_and_close_progress()
+		return
+	
+	_pipe_stdio = pipe_dict.get("stdio")
+	_pipe_stderr = pipe_dict.get("stderr")
+	_powershell_pid = pipe_dict.get("pid")
+	
+	if _pipe_stdio == null or _pipe_stderr == null:
+		CustomLogger.log_warning("Could not check for temporary files due to null pipes.")
+		_abort_and_close_progress()
+		return
+	
+	if not _pipe_stdio.is_open():
+		CustomLogger.log_warning("Could not check for temporary files due to a closed pipe.")
+		_abort_and_close_progress()
+		return
+	if not _pipe_stderr.is_open():
+		CustomLogger.log_warning("Could not check for temporary files due to a closed pipe.")
+		_abort_and_close_progress()
+		return
+	
+	if _powershell_pid < 0 or not OS.is_process_running(_powershell_pid):
+		CustomLogger.log_error(
+			"Unsuccessful launch of PowerShell. Error (if any): " + _pipe_stderr.get_as_text() + \
+			" - PID (if any): " + str(_powershell_pid) + \
+			" - Process running: " + str(OS.is_process_running(_powershell_pid))
+		)
+		_abort_and_close_progress()
 		return
 
-func _check_writer_progress() -> void:
-	_stdio_line = _pipe_stdio.get_line()
+func _launch_ffmpeg() -> void:
+	# TEST: Make sure the 0.98 seconds value is correct. Try importing the video in a video editing software.
+	var ffmpeg_arguments: PackedStringArray = [
+		"-hide_banner",
+		"-progress", "pipe:1",
+		"-y",
+		"-ss", "00:00:00.98", # This *should* be -1 frame (rounded up) based on init time.
+		"-i", _temp_path,
+		"-ss", "00:00:00.98",
+		"-channel_layout:a", "stereo",
+		"-i", _temp_path.get_basename() + ".wav",
+		"-codec:v", "libx264",
+		"-preset", SettingsManager.get_export_encoding_speed().replace(" ", "").to_lower(),
+		"-crf", str(SettingsManager.get_export_quality_target() + 15), # 15-30 range.
+		"-pix_fmt", "yuv420p",
+		"-codec:a", "aac",
+		"-b:a", "384k",
+		"-movflags", "+faststart",
+		_save_path
+	]
+	CustomLogger.log_normal("Launching FFmpeg with the arguments: " + str(ffmpeg_arguments))
+	
+	var pipe_dict: Dictionary = OS.execute_with_pipe(
+		SettingsManager.get_ffmpeg_path(),
+		ffmpeg_arguments,
+		false
+	)
+	if pipe_dict.is_empty():
+		CustomLogger.log_warning("Failed to create FFmpeg instance.")
+		_abort_and_close_progress()
+		return
+	
+	_pipe_stdio = pipe_dict.get("stdio")
+	_pipe_stderr = pipe_dict.get("stderr")
+	_ffmpeg_pid = pipe_dict.get("pid")
+	
+	if _pipe_stdio == null or _pipe_stderr == null:
+		CustomLogger.log_warning("Could not launch FFmpeg due to null pipes.")
+		_abort_and_close_progress()
+		return
+	
+	if not _pipe_stdio.is_open():
+		CustomLogger.log_warning("Could not launch FFmpeg due to a closed pipe.")
+		_abort_and_close_progress()
+		return
+	if not _pipe_stderr.is_open():
+		CustomLogger.log_warning("Could not launch FFmpeg due to a closed pipe.")
+		_abort_and_close_progress()
+		return
+	
+	if _ffmpeg_pid < 0 or not OS.is_process_running(_ffmpeg_pid):
+		CustomLogger.log_warning(
+			"PID (if any): " + str(_ffmpeg_pid) + \
+			" - Process running: " + str(OS.is_process_running(_ffmpeg_pid))
+		)
+		CustomLogger.log_error("Could not merge temporary files.")
+		_abort_and_close_progress()
+		return
+
+func _check_movie_writer_progress() -> void:
+	if _pipe_stdio.get_length():
+		_stdio_line = _pipe_stdio.get_line()
+	else:
+		_stdio_line = ""
+	
 	if _stdio_line.containsn("progress_value="):
 		_total_progress_value = minf(float(_stdio_line.get_slice("=", 1)), 1.0) * 0.8
 	elif _stdio_line.containsn(CustomLogger.MOVIE_WRITER_STRING):
 		CustomLogger.log_normal(_stdio_line)
+	elif _stdio_line.containsn("FFmpeg PID") and _movie_writer_ffmpeg_pid < 0:
+		_movie_writer_ffmpeg_pid = _stdio_line.get_slice(": ", 1).to_int()
+		print("DEBUG: PID for FFmpeg from MovieWriter: " + str(_movie_writer_ffmpeg_pid))
+	elif _stdio_line.containsn("Starting FFmpeg") and _stdio_line.containsn("Arguments:"):
+		print("DEBUG: " + _stdio_line)
+	elif _stdio_line.containsn("Override"):
+		print("DEBUG: " + _stdio_line)
 	
 	if not OS.is_process_running(_movie_writer_pid):
 		var exit_code: int = OS.get_process_exit_code(_movie_writer_pid)
@@ -193,29 +382,75 @@ Error logged (if any). Exit code: " + str(exit_code)
 			)
 		_movie_writer_pid = -1
 		if not _export_canceled and exit_code == 0:
-			await _launch_ffmpeg()
+			CustomLogger.log_normal(
+				"MovieWriter finished, while its FFmpeg process might still be open. \
+Launching PowerShell to monitor it."
+			)
+			_launch_powershell()
 		else:
 			_abort_and_close_progress()
 
-func _check_ffmpeg_progress() -> void:
+func _check_movie_writer_ffmpeg_progress() -> void:
 	_stdio_line = _pipe_stdio.get_line()
+	_stderr_line = _pipe_stderr.get_line()
+	
+	if not _stderr_line.is_empty():
+		CustomLogger.log_normal("MovieWriter FFmpeg finished.")
+		if OS.is_process_running(_powershell_pid):
+			if OS.kill(_powershell_pid):
+				CustomLogger.log_warning("Could not kill PowerShell process.")
+		if _check_for_temp_files():
+			CustomLogger.log_error("Temporary files do not exist.")
+			_abort_and_close_progress()
+			return
+		_movie_writer_ffmpeg_pid = -1
+		_powershell_pid = -1
+		if not _export_canceled:
+			_launch_ffmpeg()
+			return
+	elif not _stdio_line.is_empty():
+		if OS.is_process_running(_powershell_pid):
+			if OS.kill(_powershell_pid):
+				CustomLogger.log_warning("Could not kill PowerShell process.")
+		if not _export_canceled:
+			_launch_powershell()
+			return
+	
+	if _export_canceled:
+		if SettingsManager.get_delete_temporary_files():
+			_delete_temp_files()
+		_abort_and_close_progress()
+		return
+
+func _check_ffmpeg_progress() -> void:
+	if _pipe_stdio.get_length():
+		_stdio_line = _pipe_stdio.get_line()
+	else:
+		_stdio_line = ""
+	
 	if _stdio_line.containsn("frame="):
 		_total_progress_value = \
-		# current_frame / (total_frames - (frame_rate * time_offset))
-		minf(float(_stdio_line.get_slice("=", 1)) / (float(_total_frames) - (60.0 * 0.98)), 1.0) * 0.2 + 0.8
+		minf(float(_stdio_line.get_slice("=", 1)) / float(_total_frames), 1.0) * 0.2 + 0.8
 	elif _stdio_line == "progress=end":
 		if OS.kill(_ffmpeg_pid):
 			CustomLogger.log_error("Could not terminate FFmpeg process.")
 	
-	_stderr_line = _pipe_stderr.get_line()
+	if _pipe_stderr.get_length():
+		_stderr_line = _pipe_stderr.get_line()
+	else:
+		_stderr_line = ""
+	
 	if not _stderr_line.is_empty():
 		CustomLogger.log_ffmpeg(_stderr_line)
+		# FFmpeg errors found during Oscillody's development.
 		if (
 			_stderr_line.contains("moov atom not found") or
 			_stderr_line.contains("Error opening input") or
 			_stderr_line.contains("Invalid data")
 		):
-			CustomLogger.log_critical_error("Could not open input file with FFmpeg.")
+			CustomLogger.log_error(
+				"Could not open input file with FFmpeg, possibly due to temporary files not being completed."
+			)
 			_abort_and_close_progress()
 			return
 	
@@ -226,122 +461,19 @@ func _check_ffmpeg_progress() -> void:
 				"Finished merging temporary files into video at {path}".format({"path": _save_path})
 			)
 			if SettingsManager.get_delete_temporary_files():
-				await _delete_temp_files()
+				_delete_temp_files()
 			export_finished.emit(_save_path.get_base_dir())
 			_init_values()
 		else:
 			_abort_and_close_progress()
 
-func _launch_movie_writer_process() -> void:
-	var process_arguments: PackedStringArray = [
-		"--scene", "uid://bo8typ4f1m1v4", # visualizer.tscn
-		"--write-movie", _temp_path,
-		"--disable-vsync",
-		"--fixed-fps", "60",
-		"--resolution", "1152x648",
-		"--",
-		"--ffmpeg-path=" + SettingsManager.get_ffmpeg_path()
-	]
-	CustomLogger.log_normal("Creating a new instance with the arguments: " + str(process_arguments))
-	PopupManager.request_popup(PopupManager.PopupType.PROGRESS)
-	
-	var pipe_dict: Dictionary = OS.execute_with_pipe(OS.get_executable_path(), process_arguments, false)
-	if pipe_dict.is_empty():
-		CustomLogger.log_error("Failed to start video export.")
-		_abort_and_close_progress()
-		return
-	
-	_pipe_stdio = pipe_dict.get("stdio")
-	_pipe_stderr = pipe_dict.get("stderr")
-	_movie_writer_pid = pipe_dict.get("pid")
-	
-	if _movie_writer_pid < 0 or not OS.is_process_running(_movie_writer_pid):
-		if _pipe_stderr != null and _pipe_stderr.is_open():
-			CustomLogger.log_warning(
-				"Unsuccessful launch of MovieWriter instance. Error (if any): " + _pipe_stderr.get_as_text()
-			)
-		CustomLogger.log_warning(
-			"PID (if any): " + str(_movie_writer_pid) + \
-			" - Process running: " + str(OS.is_process_running(_movie_writer_pid))
-		)
-		_abort_and_close_progress()
-		return
-	
-	_total_frames = roundi(AudioManager.get_master_duration()) * 60
-	CustomLogger.log_normal("Total frames (master duration times frame rate): " + str(_total_frames))
-
-# FIXME: Broken FFmpeg: "moov atom not found" and error opening input file.
-func _launch_ffmpeg() -> void:
-	var ffmpeg_arguments: PackedStringArray = [
-		"-hide_banner",
-		"-progress", "pipe:1",
-		"-y",
-		"-ss", "00:00:00.98", # This *should* be -1 frame (rounded up) based on init time.
-		"-i", _temp_path,
-		"-ss", "00:00:00.98",
-		"-channel_layout:a", "stereo",
-		"-i", _temp_path.get_basename() + ".wav",
-		"-c:v", "libx264",
-		#"-preset", "slower",
-		#"-crf", "17",
-		#"-pix_fmt", "yuv420p",
-		"-c:a", "aac",
-		"-b:a", "256k", # Best: 384k
-		#"-ar", "44100", # See if it auto-detects.
-		"-movflags", "+faststart",
-		_save_path
-	]
-	CustomLogger.log_normal("Creating a new process with the arguments: " + str(ffmpeg_arguments))
-	
-	var pid: int
-	var total_attempts: int = 5
-	await get_tree().create_timer(5.0).timeout
-	for attempt: int in range(total_attempts):
-		CustomLogger.log_normal(
-			"Attempt {attempt} at executing FFmpeg for file merge.".format({"attempt": attempt + 1})
-		)
-		var pipe_dict: Dictionary = OS.execute_with_pipe(
-			SettingsManager.get_ffmpeg_path(),
-			ffmpeg_arguments,
-			false
-		)
-		if pipe_dict.is_empty():
-			CustomLogger.log_error("Failed to create FFmpeg instance.")
-			_abort_and_close_progress()
-			return
-		
-		_pipe_stdio = pipe_dict.get("stdio")
-		_pipe_stderr = pipe_dict.get("stderr")
-		pid = pipe_dict.get("pid")
-		await get_tree().create_timer(0.5).timeout
-		if attempt < total_attempts and (pid < 0 or not OS.is_process_running(pid)):
-			if _pipe_stderr != null and _pipe_stderr.is_open():
-				CustomLogger.log_warning(
-					"Unsuccessful launch of FFmpeg. Error (if any): " + _pipe_stderr.get_as_text()
-				)
-			CustomLogger.log_warning(
-				"Temporary PID (if any): " + str(pid) + " - Process running: " + str(OS.is_process_running(pid))
-			)
-			continue
-		else:
-			break
-	
-	# TODO: Account for short process time.
-	if pid < 0 or (not OS.is_process_running(pid) and not FileAccess.file_exists(_save_path)):
-		CustomLogger.log_warning(
-			"Temporary PID (if any): " + str(pid) + \
-			" - Process running: " + str(OS.is_process_running(pid)) + \
-			" - Final file exists: " + str(FileAccess.file_exists(_save_path))
-		)
-		CustomLogger.log_error("Could not merge temporary files.")
-		_abort_and_close_progress()
-		return
-	
-	_ffmpeg_pid = pid
-
 func _delete_temp_files() -> void:
 	CustomLogger.log_normal("Deleting temporary files.")
-	await get_tree().create_timer(2.0).timeout
+	
+	if _check_for_temp_files():
+		CustomLogger.log_warning("Cannot delete temp files since they do not exist.")
+		return
+	
 	for file: String in DirAccess.get_files_at(FileManager.get_directory(FileManager.AppDirectory.TEMP)):
 		if DirAccess.remove_absolute(FileManager.get_directory(FileManager.AppDirectory.TEMP).path_join(file)):
 			CustomLogger.log_warning("Could not delete temporary files. Attempting to trash them.")
@@ -349,5 +481,12 @@ func _delete_temp_files() -> void:
 				CustomLogger.log_warning("Could not trash temporary files.")
 
 func _abort_and_close_progress() -> void:
+	CustomLogger.log_error("Video export aborted. Check log file for possible errors.")
 	_init_values()
 	export_finished.emit("")
+
+func _check_for_temp_files() -> Error:
+	if not FileAccess.file_exists(_temp_path) or not FileAccess.file_exists(_temp_path.get_basename() + ".wav"):
+		return Error.ERR_FILE_NOT_FOUND
+	
+	return Error.OK

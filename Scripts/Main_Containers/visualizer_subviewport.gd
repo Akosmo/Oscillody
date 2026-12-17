@@ -47,7 +47,7 @@ func _ready() -> void:
 	if OS.has_feature("movie"):
 		CustomLogger.log_normal("Initializing nodes.")
 		if await MovieWriterUtilities.initialize_nodes():
-			get_tree().quit(1)
+			get_tree().quit(MovieWriterUtilities.ExitCode.FAILED_INITIALIZATION)
 
 func _process(_p_delta: float) -> void:
 	if _master_player != null and _master_player.get_stream() != null:
@@ -242,8 +242,8 @@ func _on_seek_requested(p_time: float) -> void:
 
 func _on_master_finished() -> void:
 	if OS.has_feature("movie"):
-		CustomLogger.log_normal("Video exporting has finished.")
-		get_tree().quit()
+		CustomLogger.log_normal("Video exporting (MovieWriter process) has finished.")
+		get_tree().quit(MovieWriterUtilities.ExitCode.SUCCESS)
 		return
 	
 	if AudioManager.is_loop_enabled():
@@ -308,4 +308,4 @@ func _notification(what: int) -> void:
 	if OS.has_feature("movie") and what == NOTIFICATION_WM_CLOSE_REQUEST:
 		CustomLogger.log_normal("Video exporting canceled manually.")
 		AudioManager.request_stop()
-		get_tree().quit(2)
+		get_tree().quit(MovieWriterUtilities.ExitCode.CANCELED)

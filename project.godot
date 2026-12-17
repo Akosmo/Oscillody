@@ -48,8 +48,6 @@ DebugUtilities="*uid://cj8qxb8cwevjy"
 
 gdscript/warnings/untyped_declaration=2
 gdscript/warnings/inferred_declaration=2
-gdscript/warnings/unsafe_property_access=1
-gdscript/warnings/unsafe_method_access=1
 gdscript/warnings/missing_await=2
 
 [display]
@@ -58,7 +56,6 @@ window/energy_saving/keep_screen_on=false
 
 [editor]
 
-movie_writer/mix_rate=44100
 movie_writer/disable_vsync=true
 
 [gui]

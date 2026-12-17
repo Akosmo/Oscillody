@@ -246,10 +246,10 @@ seed, they will shake the same way (make sure to resync in Settings)."
 		ElementText.SN_TEXT:
 			ret = "Sets the text."
 		ElementText.SN_TEXT_DYNAMIC:
-			ret = "Allows special parsing of the text. {" + "time_position} and {" + "time_duration} \
-(both with curly brackets) are replaced with their respective values, and <FLOAT_TIME_IN_SECONDS><TEXT> \
-(both with angle brackets) create timed text. Example: <2.0><Hello>. Use multiple lines to create \
-a text sequence, such as song lyrics."
+			ret = "Allows special parsing of the text. {" + "time_position}, {" + "time_remaining}, \
+and {" + "time_duration} (both with curly brackets) are replaced with their respective values, \
+and <FLOAT_TIME_IN_SECONDS><TEXT> (both with angle brackets) create timed text. \
+Example: <2.0><Hello>. Use multiple lines to create a text sequence, such as song lyrics."
 		ElementText.SN_TEXT_FONT:
 			ret = "Sets the text font."
 		ElementText.SN_TEXT_BOLD:
@@ -398,13 +398,19 @@ Element, or to make other properties react to the bass frequencies of the select
 			ret = "Sets the input device used to capture audio data in real-time."
 		SettingsManager.SN_OUTPUT_DEVICE:
 			ret = "Sets the output device used to play back audio."
+		SettingsManager.SN_FFMPEG_PATH:
+			ret = "Sets the path of the FFmpeg executable necessary for video export. This button is disabled \
+if the selected path is already selected. If necessary, click the reset button."
 		SettingsManager.SN_EXPORT_RESOLUTION:
 			ret = "Sets the resolution used for exported videos."
 		SettingsManager.SN_EXPORT_SAMPLE_RATE:
 			ret = "Sets the sample rate used for exported videos."
-		SettingsManager.SN_FFMPEG_PATH:
-			ret = "Sets the path of the FFmpeg executable necessary for video export. This button is disabled \
-if the selected path is already selected. If necessary, click the reset button."
+		SettingsManager.SN_EXPORT_ENCODING_SPEED:
+			ret = "Sets the encoding speed used for exported videos via the \"preset\" command in FFmpeg. \
+The faster the encoding, the larger the file size might be."
+		SettingsManager.SN_EXPORT_QUALITY_TARGET:
+			ret = "Sets the quality target used for exported videos that FFmpeg will try to aim for. It uses \
+FFmpeg's \"crf\" command. The lower the value, the higher the quality, but also will result in larger file sizes."
 		SettingsManager.SN_DELETE_TEMPORARY_FILES:
 			ret = "Makes Oscillody delete every temporary file generated during video export. Disabling this \
 allows you to merge both files however you want."
