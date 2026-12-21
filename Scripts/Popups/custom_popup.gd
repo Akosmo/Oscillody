@@ -18,12 +18,12 @@
 class_name CustomPopup
 extends Control
 
+var _tween: Tween
+
 @onready var panel_container: PanelContainer = $PanelContainer
 
 @onready var _blur_color_rect: ColorRect = $BlurColorRect
 @onready var _black_color_rect: ColorRect = $BlackColorRect
-
-var _tween: Tween
 
 func popup_show() -> void:
 	show()

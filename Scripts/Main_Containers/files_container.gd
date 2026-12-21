@@ -60,6 +60,8 @@ func _connect_signals() -> void:
 	_export_video_button.pressed.connect(_on_export_video_pressed)
 	_export_video_file_dialog.file_selected.connect(_on_saving_video_file)
 	
+	get_window().files_dropped.connect(_on_audio_files_selected)
+	
 	AudioManager.stream_list_updated.connect(_update_export_button)
 	SettingsManager.ffmpeg_status_changed.connect(_update_export_button)
 	ElementManager.element_created.connect(_on_element_count_changed)
@@ -85,6 +87,37 @@ func _update_stream_list() -> void:
 	
 	AudioManager.notify_updated_streams(true)
 
+func _on_property_value_changed(p_property_key: StringName, p_property_value: Variant) -> void:
+	match p_property_key:
+		FileManager.SN_PRESET:
+			if FileManager.get_unsaved_changes():
+				FileManager.set_desired_preset(String(p_property_value))
+				PopupManager.request_popup(PopupManager.PopupType.UNSAVED_CHANGES)
+				return
+			if FileManager.load_preset(String(p_property_value)):
+				CustomLogger.log_error("Could not change preset.")
+		FileManager.SN_MASTER:
+			if String(p_property_value).is_empty():
+				CustomLogger.log_normal("Empty property value for master. Streams will be cleared.")
+				return
+			AudioManager.set_master_name(p_property_value as StringName)
+			AudioManager.notify_updated_streams(false)
+
+func _on_property_reset_pressed(p_property_key: StringName) -> void:
+	match p_property_key:
+		FileManager.SN_PRESET:
+			if FileManager.get_unsaved_changes():
+				FileManager.set_desired_preset("")
+				PopupManager.request_popup(PopupManager.PopupType.UNSAVED_CHANGES)
+				return
+			if FileManager.load_preset(""):
+				CustomLogger.log_error("Could not reset preset.")
+		FileManager.SN_MASTER:
+			CustomLogger.log_normal("Clearing streams.")
+			AudioManager.clear_streams()
+			_update_stream_list()
+			AudioManager.notify_cleared_streams()
+
 func _on_save_pressed() -> void:
 	PopupManager.request_popup(PopupManager.PopupType.PRESET)
 
@@ -108,37 +141,6 @@ func _on_audio_files_selected(p_paths: PackedStringArray) -> void:
 			continue
 	
 	_update_stream_list()
-
-func _on_property_value_changed(p_property_key: StringName, p_property_value: Variant) -> void:
-	match p_property_key:
-		FileManager.SN_PRESET:
-			if FileManager.get_unsaved_changes():
-				FileManager.set_desired_preset(String(p_property_value))
-				PopupManager.request_popup(PopupManager.PopupType.UNSAVED_CHANGES)
-				return
-			if FileManager.load_preset(String(p_property_value)):
-				CustomLogger.log_error("Could not change preset.")
-		FileManager.SN_MASTER:
-			if String(p_property_value).is_empty():
-				CustomLogger.log_warning("Empty property value for master. Streams will be cleared.")
-				return
-			AudioManager.set_master_name(p_property_value as StringName)
-			AudioManager.notify_updated_streams(false)
-
-func _on_property_reset_pressed(p_property_key: StringName) -> void:
-	match p_property_key:
-		FileManager.SN_PRESET:
-			if FileManager.get_unsaved_changes():
-				FileManager.set_desired_preset("")
-				PopupManager.request_popup(PopupManager.PopupType.UNSAVED_CHANGES)
-				return
-			if FileManager.load_preset(""):
-				CustomLogger.log_error("Could not reset preset.")
-		FileManager.SN_MASTER:
-			CustomLogger.log_normal("Clearing streams.")
-			AudioManager.clear_streams()
-			_update_stream_list()
-			AudioManager.notify_cleared_streams()
 
 func _on_export_video_pressed() -> void:
 	CustomLogger.log_normal("Selecting export path for video.")

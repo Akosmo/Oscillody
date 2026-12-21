@@ -82,6 +82,8 @@ func initialize_export(p_path: String) -> void:
 	if FileManager.save_preset(FileManager.EXPORT_PRESET_NAME, true):
 		return
 	
+	AudioManager.request_stop()
+	
 	_init_values() # Making sure values are reset.
 	
 	_save_path = p_path

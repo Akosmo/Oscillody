@@ -21,18 +21,18 @@ extends PanelContainer
 const _GRABBER_OFFSET: float = 8.0
 const _HINT_Y_POSITION: float = -40.0
 
-var _position_secs: String
-var _position_mins: String
-var _duration_secs: String
-var _duration_mins: String
+#var _position_secs: String
+#var _position_mins: String
+#var _duration_secs: String
+#var _duration_mins: String
 
 var _user_seeking: bool
 
 var _mouse_motion: InputEventMouseMotion
 var _mouse_x_position_remapped: float
 var _audio_position_mouse: float
-var _position_mins_mouse: String
-var _position_secs_mouse: String
+#var _position_mins_mouse: String
+#var _position_secs_mouse: String
 var _hint_position: Vector2
 var _hint_position_offset: float
 
@@ -49,8 +49,8 @@ var _hint_position_offset: float
 func _ready() -> void:
 	_time_slider.set_max(0.0)
 	
-	_duration_mins = str(0)
-	_duration_secs = str(0).pad_zeros(2)
+	#_duration_mins = str(0)
+	#_duration_secs = str(0).pad_zeros(2)
 	
 	_hint_position = Vector2(0.0, _HINT_Y_POSITION)
 	
@@ -62,31 +62,41 @@ func _process(_p_delta: float) -> void:
 	if not _user_seeking:
 		_time_slider.set_value_no_signal(AudioManager.get_master_position())
 	
-	_position_mins = str(floori(AudioManager.get_master_position() / 60.0))
-	_position_secs = str(floori(fmod(AudioManager.get_master_position(), 60.0))).pad_zeros(2)
+	#_position_mins = str(floori(AudioManager.get_master_position() / 60.0))
+	#_position_secs = str(floori(fmod(AudioManager.get_master_position(), 60.0))).pad_zeros(2)
+	
+	#_time_label.set_text(
+	#	"{pm}:{ps} / {dm}:{ds}".format(
+	#		{
+	#			"pm": _position_mins, "ps": _position_secs,
+	#			"dm": _duration_mins, "ds": _duration_secs
+	#		}
+	#	)
+	#)
 	
 	_time_label.set_text(
-		"{pm}:{ps} / {dm}:{ds}".format(
-			{
-				"pm": _position_mins, "ps": _position_secs,
-				"dm": _duration_mins, "ds": _duration_secs
-			}
-		)
+		AudioManager.get_time_formatted(AudioManager.get_master_position()) + \
+		" / " + \
+		AudioManager.get_time_formatted(AudioManager.get_master_duration())
 	)
 
 # Shortcut doesn't work if button is not visible in tree.
-func _unhandled_key_input(event: InputEvent) -> void:
-	if event.is_action_pressed("play_pause"):
+func _unhandled_key_input(p_event: InputEvent) -> void:
+	if p_event.is_action_pressed("play_pause"):
 		AudioManager.request_play_pause()
 	elif not is_visible():
-		if event.is_action_pressed("seek_backward"):
+		if p_event.is_action_pressed("seek_backward"):
 			AudioManager.request_seek(
 				clampf(AudioManager.get_master_position() - 5.0, 0.0, AudioManager.get_master_duration() - 0.01)
 			)
-		elif event.is_action_pressed("seek_forward"):
+		elif p_event.is_action_pressed("seek_forward"):
 			AudioManager.request_seek(
 				clampf(AudioManager.get_master_position() + 5.0, 0.0, AudioManager.get_master_duration() - 0.01)
 			)
+		elif p_event.is_action_pressed("volume_down"):
+			_volume_slider.set_value(clampf(_volume_slider.get_value() - 0.05, 0.0, 1.0))
+		elif p_event.is_action_pressed("volume_up"):
+			_volume_slider.set_value(clampf(_volume_slider.get_value() + 0.05, 0.0, 1.0))
 
 func _connect_signals() -> void:
 	_play_pause_button.pressed.connect(_on_play_pause_pressed)
@@ -137,9 +147,9 @@ func _on_time_slider_gui_input(p_event: InputEvent) -> void:
 	# Mouse position converted to time position of the master.
 	_audio_position_mouse = roundf(floorf(_time_slider.get_max()) * _mouse_x_position_remapped)
 	
-	_position_mins_mouse = str(floori(_audio_position_mouse / 60.0))
-	_position_secs_mouse = str(roundi(fmod(_audio_position_mouse, 60.0))).pad_zeros(2)
-	_time_slider_position_hint.set_text(_position_mins_mouse + ":" + _position_secs_mouse)
+	#_position_mins_mouse = str(floori(_audio_position_mouse / 60.0))
+	#_position_secs_mouse = str(roundi(fmod(_audio_position_mouse, 60.0))).pad_zeros(2)
+	_time_slider_position_hint.set_text(AudioManager.get_time_formatted(_audio_position_mouse))
 	
 	if _time_slider_position_hint.get_text().length() == 4:
 		_hint_position_offset = 6.0
@@ -164,8 +174,8 @@ func _on_time_slider_mouse_exited() -> void:
 func _on_master_changed() -> void:
 	_time_slider.set_max(AudioManager.get_master_duration())
 	
-	_duration_mins = str(floori(AudioManager.get_master_duration() / 60.0))
-	_duration_secs = str(floori(fmod(AudioManager.get_master_duration(), 60.0))).pad_zeros(2)
+	#_duration_mins = str(floori(AudioManager.get_master_duration() / 60.0))
+	#_duration_secs = str(floori(fmod(AudioManager.get_master_duration(), 60.0))).pad_zeros(2)
 	
 	_time_slider.set_value_no_signal(AudioManager.get_master_position())
 

@@ -17,7 +17,6 @@
 
 extends CanvasLayer
 
-var _is_ui_visible: bool
 var _mouse_moving: bool
 
 var _fading_logo_rect: TextureRect
@@ -33,8 +32,6 @@ var _launch_audio_player: AudioStreamPlayer
 @onready var _close_request_popup: CustomPopup = $CloseRequestPopup
 
 func _ready() -> void:
-	_is_ui_visible = true
-	
 	_mouse_timer.timeout.connect(_on_mouse_timer_timeout)
 	
 	CustomLogger.log_normal("Oscillody fully launched.")
@@ -42,7 +39,7 @@ func _ready() -> void:
 	_transition_from_boot_splash()
 
 func _process(_p_delta: float) -> void:
-	if _is_ui_visible or _close_request_popup.is_visible():
+	if WindowUtilities.get_ui_visible() or _close_request_popup.is_visible():
 		if not _mouse_timer.is_stopped():
 			_mouse_timer.stop()
 		if DisplayServer.mouse_get_mode() == DisplayServer.MouseMode.MOUSE_MODE_HIDDEN:
@@ -59,23 +56,23 @@ func _process(_p_delta: float) -> void:
 		if DisplayServer.mouse_get_mode() == DisplayServer.MouseMode.MOUSE_MODE_HIDDEN:
 			DisplayServer.mouse_set_mode(DisplayServer.MouseMode.MOUSE_MODE_VISIBLE)
 
-func _unhandled_key_input(event: InputEvent) -> void:
+func _unhandled_key_input(p_event: InputEvent) -> void:
 	var is_fullscreen: bool = DisplayServer.window_get_mode() == DisplayServer.WindowMode.WINDOW_MODE_FULLSCREEN
 	
-	if event.is_action_pressed("fullscreen") and not is_fullscreen:
+	if p_event.is_action_pressed("fullscreen") and not is_fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WindowMode.WINDOW_MODE_FULLSCREEN)
 		is_fullscreen = true
-	elif event.is_action_pressed("fullscreen") and is_fullscreen:
+	elif p_event.is_action_pressed("fullscreen") and is_fullscreen:
 		DisplayServer.window_set_mode(DisplayServer.WindowMode.WINDOW_MODE_WINDOWED)
 		DisplayServer.window_set_flag(DisplayServer.WindowFlags.WINDOW_FLAG_BORDERLESS, false)
 		is_fullscreen = false
 	
-	if event.is_action_pressed("toggle_ui"):
-		_main_container.set_visible(not _is_ui_visible)
+	if p_event.is_action_pressed("toggle_ui"):
+		_main_container.set_visible(not WindowUtilities.get_ui_visible())
 		if SettingsManager.get_debug_panel():
-			_debug_container.set_visible(not _is_ui_visible)
-		_player_control_container.set_visible(not _is_ui_visible)
-		_is_ui_visible = not _is_ui_visible
+			_debug_container.set_visible(not WindowUtilities.get_ui_visible())
+		_player_control_container.set_visible(not WindowUtilities.get_ui_visible())
+		WindowUtilities.set_ui_visible(not WindowUtilities.get_ui_visible())
 
 func _transition_from_boot_splash() -> void:
 	_fading_logo_rect = TextureRect.new()

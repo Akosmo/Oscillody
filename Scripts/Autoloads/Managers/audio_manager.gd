@@ -114,6 +114,11 @@ func set_master_duration(p_time: float) -> void:
 func get_master_duration() -> float:
 	return _time_duration
 
+## Returns [param p_time], formatted to a more human-readable string. Clamps to master duration.
+func get_time_formatted(p_time: float) -> String:
+	var time_clamped: float = clampf(p_time, 0.0, _time_duration)
+	return str(floori(time_clamped / 60.0)) + ":" + str(floori(fmod(time_clamped, 60.0))).pad_zeros(2)
+
 ## Returns a deep copy of [member _streams].
 func get_streams() -> Dictionary[StringName, AudioStream]:
 	return _streams.duplicate_deep(Resource.DeepDuplicateMode.DEEP_DUPLICATE_ALL)

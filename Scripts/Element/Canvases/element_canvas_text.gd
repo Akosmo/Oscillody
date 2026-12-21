@@ -29,12 +29,12 @@ var _label: Label
 var _label_settings: LabelSettings
 var _system_font: SystemFont
 
-var _position_secs: String
-var _position_mins: String
+#var _position_secs: String
+#var _position_mins: String
 var _remaining_secs: String
 var _remaining_mins: String
-var _duration_secs: String
-var _duration_mins: String
+#var _duration_secs: String
+#var _duration_mins: String
 
 var _text_lines: PackedStringArray
 var _text_line: String
@@ -68,10 +68,10 @@ func _process(_p_delta: float) -> void:
 	
 	if element.get_text_dynamic():
 		if _formatted_text.contains(_TIME_POSITION_SUBSTRING):
-			_position_mins = str(floori(AudioManager.get_master_position() / 60.0))
-			_position_secs = str(floori(fmod(AudioManager.get_master_position(), 60.0))).pad_zeros(2)
+			#_position_mins = str(floori(AudioManager.get_master_position() / 60.0))
+			#_position_secs = str(floori(fmod(AudioManager.get_master_position(), 60.0))).pad_zeros(2)
 			_formatted_text = _formatted_text.format(
-				{_TIME_POSITION_SUBSTRING: "{pm}:{ps}".format({"pm": _position_mins, "ps": _position_secs})}
+				{_TIME_POSITION_SUBSTRING: AudioManager.get_time_formatted(AudioManager.get_master_position())}
 			)
 		if _formatted_text.containsn(_TIME_REMAINING_SUBSTRING):
 			_remaining_mins = str(floori((floori(AudioManager.get_master_duration()) - \
@@ -82,10 +82,10 @@ func _process(_p_delta: float) -> void:
 				{_TIME_REMAINING_SUBSTRING: "{rm}:{rs}".format({"rm": _remaining_mins, "rs": _remaining_secs})}
 			)
 		if _formatted_text.contains(_TIME_DURATION_SUBSTRING):
-			_duration_mins = str(floori(AudioManager.get_master_duration() / 60.0))
-			_duration_secs = str(floori(fmod(AudioManager.get_master_duration(), 60.0))).pad_zeros(2)
+			#_duration_mins = str(floori(AudioManager.get_master_duration() / 60.0))
+			#_duration_secs = str(floori(fmod(AudioManager.get_master_duration(), 60.0))).pad_zeros(2)
 			_formatted_text = _formatted_text.format(
-				{_TIME_DURATION_SUBSTRING: "{dm}:{ds}".format({"dm": _duration_mins, "ds": _duration_secs})}
+				{_TIME_DURATION_SUBSTRING: AudioManager.get_time_formatted(AudioManager.get_master_duration())}
 			)
 		
 		_text_lines = _formatted_text.c_escape().split("\\n")

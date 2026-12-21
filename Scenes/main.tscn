@@ -16,6 +16,7 @@
 [ext_resource type="PackedScene" uid="uid://kko5gqgo7nkj" path="res://Scenes/Popups/preset_popup.tscn" id="11_hadjd"]
 [ext_resource type="PackedScene" uid="uid://b0ngn3lc0t3ym" path="res://Scenes/Popups/about_popup.tscn" id="12_myg7u"]
 [ext_resource type="PackedScene" uid="uid://bxhuiw50ncyvt" path="res://Scenes/Popups/close_request_popup.tscn" id="13_duiy2"]
+[ext_resource type="PackedScene" uid="uid://dvca2xvf4nptq" path="res://Scenes/shortcut_notification_panel.tscn" id="14_hibaj"]
 [ext_resource type="PackedScene" uid="uid://df67ji182yeds" path="res://Scenes/Popups/progress_popup.tscn" id="15_ijx5u"]
 [ext_resource type="PackedScene" uid="uid://b4hu5cvj3wcdj" path="res://Scenes/Popups/update_popup.tscn" id="15_pi7kj"]
 [ext_resource type="PackedScene" uid="uid://bge0vplp815uw" path="res://Scenes/Popups/unsaved_changes_popup.tscn" id="16_pl53u"]
@@ -439,6 +440,9 @@ layout_mode = 2
 [node name="PlayerControlContainer" parent="HSplitContainer/VBoxContainer" unique_id=1498337296 instance=ExtResource("2_titj8")]
 unique_name_in_owner = true
 layout_mode = 2
+
+[node name="ShortcutNotificationPanel" parent="." unique_id=200384014 instance=ExtResource("14_hibaj")]
+visible = false
 
 [node name="AboutPopup" parent="." unique_id=1042079157 instance=ExtResource("12_myg7u")]
 visible = false

@@ -1,0 +1,43 @@
+[gd_scene format=3 uid="uid://dvca2xvf4nptq"]
+
+[ext_resource type="Script" uid="uid://dw5ncmi77h851" path="res://Scripts/shortcut_notification_panel.gd" id="1_r17c5"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ics8v"]
+bg_color = Color(0.15, 0.15, 0.15, 0.78431374)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+
+[sub_resource type="LabelSettings" id="LabelSettings_kti68"]
+font_size = 32
+
+[node name="ShortcutNotificationPanel" type="PanelContainer" unique_id=200384014]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -8.5
+offset_top = -27.5
+offset_right = 8.5
+offset_bottom = 27.5
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ics8v")
+script = ExtResource("1_r17c5")
+
+[node name="MarginContainer" type="MarginContainer" parent="." unique_id=1705555531]
+layout_mode = 2
+theme_override_constants/margin_left = 8
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="Label" type="Label" parent="MarginContainer" unique_id=1489818348]
+layout_mode = 2
+label_settings = SubResource("LabelSettings_kti68")
+horizontal_alignment = 1
+
+[node name="Timer" type="Timer" parent="." unique_id=154962001]
+one_shot = true

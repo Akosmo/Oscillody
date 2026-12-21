@@ -22,9 +22,13 @@ signal window_size_changed
 var _window_size: Vector2i
 var _subviewport: SubViewport
 
+var _ui_visible: bool
+
 func _ready() -> void:
 	_window_size = DisplayServer.window_get_size()
 	DisplayServer.window_set_min_size(DisplayServer.window_get_size())
+	
+	_ui_visible = true
 
 func _process(_p_delta: float) -> void:
 	if _window_size != DisplayServer.window_get_size():
@@ -39,3 +43,9 @@ func set_subviewport(p_subviewport: SubViewport) -> void:
 
 func get_subviewport() -> SubViewport:
 	return _subviewport
+
+func set_ui_visible(p_visible: bool) -> void:
+	_ui_visible = p_visible
+
+func get_ui_visible() -> bool:
+	return _ui_visible
